@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "665232611840",
+    "project_id": "lets-do-it-2fce4",
+    "storage_bucket": "lets-do-it-2fce4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:665232611840:android:2d065f79a17781fad816e5",
+        "android_client_info": {
+          "package_name": "com.example.blood_group"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAnNxnJBY3gVUwWBXvxdR5DoVAEE8lzRjQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:665232611840:android:f67d03df7e2ce580d816e5",
+        "android_client_info": {
+          "package_name": "com.lestdoit.keralam"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAnNxnJBY3gVUwWBXvxdR5DoVAEE8lzRjQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

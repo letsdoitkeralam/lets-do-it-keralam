@@ -1,0 +1,479 @@
+// ignore_for_file: deprecated_member_use
+
+import 'dart:async';
+import 'package:blood_group/features/auth/presentation/login/screens/login_screen.dart';
+import 'package:blood_group/features/notifications/data/services/notification_service.dart';
+import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../../../../core/constants/colors.dart';
+import '../../../../core/constants/text_styles.dart';
+import '../../../../core/services/donor_service.dart';
+import '../../../../core/widgets/custom_page_route.dart';
+import '../../../dashboard/presentation/screens/main_dashboard_screen.dart';
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen>
+    with TickerProviderStateMixin {
+  late AnimationController _pulseController;
+  late AnimationController _rippleController;
+  late AnimationController _contentController;
+  late Animation<double> _pulseAnimation;
+  late Animation<double> _rippleScaleAnimation;
+  late Animation<double> _rippleOpacityAnimation;
+  late Animation<double> _fadeSlideAnimation;
+
+  double _progressBarValue = 0.0;
+  Timer? _progressTimer;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Pulse animation for the main blood drop
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat(reverse: true);
+
+    _pulseAnimation = Tween<double>(begin: 0.95, end: 1.05).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
+
+    // Ripple wave animation surrounding the blood drop
+    _rippleController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    )..repeat();
+
+    _rippleScaleAnimation = Tween<double>(begin: 1.0, end: 2.3).animate(
+      CurvedAnimation(parent: _rippleController, curve: Curves.easeOut),
+    );
+
+    _rippleOpacityAnimation = Tween<double>(begin: 0.4, end: 0.0).animate(
+      CurvedAnimation(parent: _rippleController, curve: Curves.easeOut),
+    );
+
+    // Content fade-in & slide-up animation
+    _contentController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
+
+    _fadeSlideAnimation = Tween<double>(begin: 30.0, end: 0.0).animate(
+      CurvedAnimation(parent: _contentController, curve: Curves.easeOutCubic),
+    );
+
+    // Start content animation with a slight delay
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (mounted) {
+        _contentController.forward();
+      }
+    });
+
+    // Simulate progress bar filling up over 3 seconds
+    const totalSteps = 60;
+    const stepDuration = Duration(milliseconds: 3000 ~/ totalSteps);
+    int currentStep = 0;
+
+    _progressTimer = Timer.periodic(stepDuration, (timer) {
+      if (mounted) {
+        setState(() {
+          currentStep++;
+          _progressBarValue = currentStep / totalSteps;
+        });
+
+        if (currentStep >= totalSteps) {
+          timer.cancel();
+          _navigateToNextScreen();
+        }
+      }
+    });
+
+    // Request notification permission initially when app opens
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      NotificationService().requestNotificationPermission();
+    });
+  }
+
+  Future<void> _navigateToNextScreen() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      try {
+        final donor = await DonorService().getDonorProfile(user.uid);
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            FadeScalePageRoute(child: MainDashboardScreen(donor: donor)),
+          );
+          return;
+        }
+      } catch (e) {
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            FadeScalePageRoute(child: const MainDashboardScreen()),
+          );
+          return;
+        }
+      }
+    }
+
+    if (mounted) {
+      Navigator.of(
+        context,
+      ).pushReplacement(FadeScalePageRoute(child: const LoginScreen()));
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    _rippleController.dispose();
+    _contentController.dispose();
+    _progressTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.creamBackground,
+      body: Stack(
+        children: [
+          // Background soft aesthetic accents (fluid cell shapes)
+          Positioned(
+            top: -100,
+            right: -100,
+            child: _buildDecorativeBubble(
+              180,
+              AppColors.softRose.withOpacity(0.5),
+            ),
+          ),
+          Positioned(
+            bottom: -80,
+            left: -80,
+            child: _buildDecorativeBubble(220, AppColors.creamAccent),
+          ),
+          Positioned(
+            top: MediaQuery.of(context).size.height * 0.25,
+            left: -40,
+            child: _buildDecorativeBubble(
+              80,
+              AppColors.softRose.withOpacity(0.3),
+            ),
+          ),
+
+          // Main contents
+          SafeArea(
+            child: SizedBox.expand(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const SizedBox(height: 40),
+
+                  // Animated Droplet Graphic Section
+                  Expanded(
+                    child: Center(
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          // Ripple Ring 1 (Animated)
+                          AnimatedBuilder(
+                            animation: _rippleController,
+                            builder: (context, child) {
+                              return Transform.scale(
+                                scale: _rippleScaleAnimation.value,
+                                child: Opacity(
+                                  opacity: _rippleOpacityAnimation.value,
+                                  child: Container(
+                                    width: 110,
+                                    height: 110,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: AppColors.bloodRed,
+                                        width: 2.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+
+                          // Ripple Ring 2 (Offset Animated)
+                          AnimatedBuilder(
+                            animation: _rippleController,
+                            builder: (context, child) {
+                              // We can simulate an offset ripple using a mathematical offset of the controller
+                              double progress =
+                                  (_rippleController.value + 0.5) % 1.0;
+                              double scale = 1.0 + (1.3 * progress);
+                              double opacity = 0.4 * (1.0 - progress);
+
+                              return Transform.scale(
+                                scale: scale,
+                                child: Opacity(
+                                  opacity: opacity,
+                                  child: Container(
+                                    width: 110,
+                                    height: 110,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: AppColors.deepBloodRed,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+
+                          // Glowing Drop Shadow backing the main drop
+                          Container(
+                            width: 85,
+                            height: 85,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.deepBloodRed.withOpacity(
+                                    0.25,
+                                  ),
+                                  blurRadius: 40,
+                                  spreadRadius: 10,
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          AnimatedBuilder(
+                            animation: _pulseController,
+                            builder: (context, child) {
+                              return Transform.scale(
+                                scale: _pulseAnimation.value,
+                                child: Container(
+                                  width: 120,
+                                  height: 120,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.white,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppColors.deepBloodRed
+                                            .withOpacity(0.2),
+                                        blurRadius: 20,
+                                        spreadRadius: 2,
+                                      ),
+                                    ],
+                                  ),
+                                  child: ClipOval(
+                                    child: Image.asset(
+                                      'assets/images/blood_logo.jpeg',
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // Brand name and Tagline Section
+                  AnimatedBuilder(
+                    animation: _contentController,
+                    builder: (context, child) {
+                      return Opacity(
+                        opacity: _contentController.value,
+                        child: Transform.translate(
+                          offset: Offset(0, _fadeSlideAnimation.value),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: Column(
+                      children: [
+                        // Dual tone logo Title
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              "Lets do it ",
+                              style: AppTextStyles.splashTitle.copyWith(
+                                color: AppColors.darkCrimson,
+                              ),
+                            ),
+                            Text(
+                              "keralam",
+                              style: AppTextStyles.splashTitle.copyWith(
+                                color: AppColors.bloodRed,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        // Subtitle Tagline
+                        Text(
+                          "EVERY DROP COUNTS",
+                          style: AppTextStyles.splashSubtitle,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 60),
+
+                  // Elegant progress indicator at the bottom
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 48.0),
+                    child: Column(
+                      children: [
+                        // Progress value tracker
+                        Container(
+                          width: double.infinity,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: AppColors.creamAccent,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Stack(
+                            children: [
+                              LayoutBuilder(
+                                builder: (context, constraints) {
+                                  return AnimatedContainer(
+                                    duration: const Duration(milliseconds: 100),
+                                    width:
+                                        constraints.maxWidth *
+                                        _progressBarValue,
+                                    height: double.infinity,
+                                    decoration: BoxDecoration(
+                                      gradient: AppColors.bloodGradient,
+                                      borderRadius: BorderRadius.circular(10),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: AppColors.bloodRed.withOpacity(
+                                            0.3,
+                                          ),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 1),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDecorativeBubble(double size, Color color) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    );
+  }
+}
+
+// Custom Painter to draw a 3D-Glossy Blood Drop shape
+class BloodDropPainter extends CustomPainter {
+  final Color color;
+
+  BloodDropPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    final path = Path();
+    // Start at top center apex
+    path.moveTo(size.width / 2, 0);
+
+    // Curved bezier path going down to the right, forming the teardrop bulb
+    path.cubicTo(
+      size.width * 0.78,
+      size.height * 0.45,
+      size.width,
+      size.height * 0.70,
+      size.width * 0.5,
+      size.height,
+    );
+
+    // Curved bezier path going back up on the left side
+    path.cubicTo(
+      0.0,
+      size.height * 0.70,
+      size.width * 0.22,
+      size.height * 0.45,
+      size.width / 2,
+      0.0,
+    );
+
+    canvas.drawPath(path, paint);
+
+    // Draw a glossy light reflection to give depth (3D look)
+    final highlightPaint = Paint()
+      ..color = Colors.white.withOpacity(0.3)
+      ..style = PaintingStyle.fill;
+
+    final highlightPath = Path();
+    // Highlight follows the left inner curve of the droplet
+    highlightPath.moveTo(size.width * 0.32, size.height * 0.35);
+    highlightPath.cubicTo(
+      size.width * 0.24,
+      size.height * 0.48,
+      size.width * 0.24,
+      size.height * 0.65,
+      size.width * 0.38,
+      size.height * 0.76,
+    );
+    // Return back to form a crescent-like shape
+    highlightPath.cubicTo(
+      size.width * 0.32,
+      size.height * 0.68,
+      size.width * 0.28,
+      size.height * 0.52,
+      size.width * 0.32,
+      size.height * 0.35,
+    );
+
+    canvas.drawPath(highlightPath, highlightPaint);
+
+    // Draw a second small glossy dot on the upper right for high-end glassmorphism
+    final dotPaint = Paint()
+      ..color = Colors.white.withOpacity(0.2)
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(
+      Offset(size.width * 0.68, size.height * 0.42),
+      size.width * 0.05,
+      dotPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant BloodDropPainter oldDelegate) =>
+      oldDelegate.color != color;
+}

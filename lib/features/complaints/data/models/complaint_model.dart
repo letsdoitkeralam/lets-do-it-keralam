@@ -1,0 +1,41 @@
+class ComplaintModel {
+  final String id;
+  final String reportedBy;
+  final String reportedDonorId;
+  final String reason;
+  final DateTime createdAt;
+  final Map<String, dynamic> donorDetails;
+
+  ComplaintModel({
+    required this.id,
+    required this.reportedBy,
+    required this.reportedDonorId,
+    required this.reason,
+    required this.createdAt,
+    required this.donorDetails,
+  });
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'reportedBy': reportedBy,
+      'reportedDonorId': reportedDonorId,
+      'reason': reason,
+      'createdAt': createdAt.toIso8601String(),
+      'donorDetails': donorDetails,
+    };
+  }
+
+  factory ComplaintModel.fromMap(Map<String, dynamic> map) {
+    return ComplaintModel(
+      id: map['id'] ?? '',
+      reportedBy: map['reportedBy'] ?? '',
+      reportedDonorId: map['reportedDonorId'] ?? '',
+      reason: map['reason'] ?? '',
+      createdAt: map['createdAt'] != null
+          ? DateTime.tryParse(map['createdAt'].toString()) ?? DateTime.now()
+          : DateTime.now(),
+      donorDetails: map['donorDetails'] ?? {},
+    );
+  }
+}
