@@ -59,7 +59,13 @@ class DonorIdCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const LifeFlowLogo(),
+                    const Expanded(
+                      child: LifeFlowLogo(
+                        fontSize: 15,
+                        iconSize: 18,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     GestureDetector(
                       // Handle tapping the status badge to toggle the donor's active/inactive availability
                       onTap: onTapStatus,

@@ -27,12 +27,17 @@ class LifeFlowLogo extends StatelessWidget {
           size: iconSize,
         ),
         const SizedBox(width: 6),
-        Text(
-          "Lets do it keralam",
-          style: AppTextStyles.splashTitle.copyWith(
-            fontSize: fontSize,
-            color: textColor,
-            letterSpacing: 1.0,
+        Flexible(
+          child: Text(
+            "Lets do it keralam",
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.splashTitle.copyWith(
+              fontSize: fontSize,
+              color: textColor,
+              letterSpacing: 1.0,
+            ),
           ),
         ),
       ],

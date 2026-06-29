@@ -243,9 +243,19 @@ class DonorDetailsScreen extends StatelessWidget {
   }
 
   Future<void> _openWhatsApp(BuildContext context) async {
-    final String cleanPhone = donor.phone
+    String cleanPhone = donor.phone
         .replaceAll(' ', '')
-        .replaceAll('+', '');
+        .replaceAll('+', '')
+        .replaceAll('-', '');
+    
+    if (cleanPhone.startsWith('0')) {
+      cleanPhone = cleanPhone.substring(1);
+    }
+    
+    if (cleanPhone.length == 10) {
+      cleanPhone = '91$cleanPhone';
+    }
+
     const String message =
         "Hi, am contacting you for enquiring about blood donation";
     final Uri whatsappUri = Uri.parse(
