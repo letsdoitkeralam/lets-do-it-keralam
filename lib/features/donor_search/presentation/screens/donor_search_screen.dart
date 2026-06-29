@@ -25,7 +25,8 @@ class _DonorSearchScreenState extends State<DonorSearchScreen> {
 
   String? _selectedState;
   String? _selectedDistrict;
-  String? _selectedPlace;
+  String? _selectedConstituency;
+  String? _selectedPanchayat;
   String? _bloodGroupFilter;
 
   @override
@@ -66,22 +67,30 @@ class _DonorSearchScreenState extends State<DonorSearchScreen> {
     _filteredDonors = _allDonors.where((donor) {
       if (donor.donorId == currentUserId) return false;
 
-      // Parse donor location: "Place, District, State" or "Place, State"
-      final parts = donor.location.split(', ').map((e) => e.trim()).toList();
+      // Use explicit fields if available; otherwise parse location string robustly
+      String donorPanchayat = donor.panchayat;
+      String donorConstituency = donor.constituency;
+      String donorDistrict = donor.district;
+      String donorState = donor.state;
 
-      String donorPlace = "";
-      String donorDistrict = "";
-      String donorState = "";
-
-      if (parts.length == 3) {
-        donorPlace = parts[0];
-        donorDistrict = parts[1];
-        donorState = parts[2];
-      } else if (parts.length == 2) {
-        donorPlace = parts[0];
-        donorState = parts[1];
-      } else if (parts.length == 1) {
-        donorPlace = parts[0];
+      if (donorPanchayat.isEmpty && donorConstituency.isEmpty && donorDistrict.isEmpty && donorState.isEmpty) {
+        final parts = donor.location.split(',').map((e) => e.trim()).toList();
+        if (parts.length == 4) {
+          donorPanchayat = parts[0];
+          donorConstituency = parts[1];
+          donorDistrict = parts[2];
+          donorState = parts[3];
+        } else if (parts.length == 3) {
+          // legacy format: "Place, District, State" -> treat Place as Constituency
+          donorConstituency = parts[0];
+          donorDistrict = parts[1];
+          donorState = parts[2];
+        } else if (parts.length == 2) {
+          donorConstituency = parts[0];
+          donorState = parts[1];
+        } else if (parts.length == 1) {
+          donorConstituency = parts[0];
+        }
       }
 
       // Match State
@@ -94,10 +103,15 @@ class _DonorSearchScreenState extends State<DonorSearchScreen> {
           _selectedDistrict == null ||
           donorDistrict.toLowerCase() == _selectedDistrict!.toLowerCase();
 
-      // Match Place
-      final matchesPlace =
-          _selectedPlace == null ||
-          donorPlace.toLowerCase() == _selectedPlace!.toLowerCase();
+      // Match Constituency/City
+      final matchesConstituency =
+          _selectedConstituency == null ||
+          donorConstituency.toLowerCase() == _selectedConstituency!.toLowerCase();
+
+      // Match Panchayat
+      final matchesPanchayat =
+          _selectedPanchayat == null ||
+          donorPanchayat.toLowerCase() == _selectedPanchayat!.toLowerCase();
 
       // Blood Group filter
       final matchesBloodGroup =
@@ -105,7 +119,8 @@ class _DonorSearchScreenState extends State<DonorSearchScreen> {
 
       return matchesState &&
           matchesDistrict &&
-          matchesPlace &&
+          matchesConstituency &&
+          matchesPanchayat &&
           matchesBloodGroup;
     }).toList();
   }
@@ -145,11 +160,12 @@ class _DonorSearchScreenState extends State<DonorSearchScreen> {
             children: [
               // Donor Search Card
               DonorSearchCard(
-                onLocationChanged: (state, district, place) {
+                onLocationChanged: (state, district, constituency, panchayat) {
                   setState(() {
                     _selectedState = state;
                     _selectedDistrict = district;
-                    _selectedPlace = place;
+                    _selectedConstituency = constituency;
+                    _selectedPanchayat = panchayat;
                     _applyFilters();
                   });
                 },

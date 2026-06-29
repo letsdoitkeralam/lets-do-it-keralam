@@ -10,6 +10,10 @@ class DonorModel {
   final String lastDonationDate;
   final bool isAvailable;
   final DateTime registeredAt;  // When the donor registration was completed
+  final String panchayat;
+  final String constituency;
+  final String district;
+  final String state;
 
   DonorModel({
     required this.donorId,
@@ -23,6 +27,10 @@ class DonorModel {
     required this.lastDonationDate,
     required this.isAvailable,
     DateTime? registeredAt,
+    this.panchayat = '',
+    this.constituency = '',
+    this.district = '',
+    this.state = '',
   }) : registeredAt = registeredAt ?? DateTime.now();
 
   /// Generates a unique human-readable donor ID.
@@ -112,6 +120,10 @@ class DonorModel {
     String? lastDonationDate,
     bool? isAvailable,
     DateTime? registeredAt,
+    String? panchayat,
+    String? constituency,
+    String? district,
+    String? state,
   }) {
     return DonorModel(
       donorId: donorId ?? this.donorId,
@@ -125,6 +137,10 @@ class DonorModel {
       lastDonationDate: lastDonationDate ?? this.lastDonationDate,
       isAvailable: isAvailable ?? this.isAvailable,
       registeredAt: registeredAt ?? this.registeredAt,
+      panchayat: panchayat ?? this.panchayat,
+      constituency: constituency ?? this.constituency,
+      district: district ?? this.district,
+      state: state ?? this.state,
     );
   }
 
@@ -141,11 +157,40 @@ class DonorModel {
       'lastDonationDate': lastDonationDate,
       'isAvailable': isAvailable,
       'registeredAt': registeredAt.toIso8601String(),
+      'panchayat': panchayat,
+      'constituency': constituency,
+      'district': district,
+      'state': state,
     };
   }
 
   factory DonorModel.fromMap(Map<String, dynamic> map) {
     final uid = map['donorId'] ?? '';
+    final locationStr = map['location'] ?? '';
+
+    // Parse location parts robustly
+    final parts = locationStr.split(',').map((e) => e.trim()).toList();
+    String panchayat = map['panchayat'] ?? '';
+    String constituency = map['constituency'] ?? '';
+    String district = map['district'] ?? '';
+    String state = map['state'] ?? '';
+
+    if (panchayat.isEmpty && constituency.isEmpty && district.isEmpty && state.isEmpty) {
+      if (parts.length == 4) {
+        panchayat = parts[0];
+        constituency = parts[1];
+        district = parts[2];
+        state = parts[3];
+      } else if (parts.length == 3) {
+        constituency = parts[0];
+        district = parts[1];
+        state = parts[2];
+      } else if (parts.length == 2) {
+        constituency = parts[0];
+        state = parts[1];
+      }
+    }
+
     return DonorModel(
       donorId: uid,
       // Backwards-compat: generate if field missing
@@ -157,13 +202,17 @@ class DonorModel {
           : (int.tryParse(map['age']?.toString() ?? '') ?? 0),
       phone: map['phone'] ?? '',
       email: map['email'] ?? '',
-      location: map['location'] ?? '',
+      location: locationStr,
       lastDonationDate: map['lastDonationDate'] ?? '',
       isAvailable: map['isAvailable'] ?? false,
       // Parse stored ISO string; fall back to now for old docs
       registeredAt: map['registeredAt'] != null
           ? DateTime.tryParse(map['registeredAt'].toString()) ?? DateTime.now()
           : DateTime.now(),
+      panchayat: panchayat,
+      constituency: constituency,
+      district: district,
+      state: state,
     );
   }
 }

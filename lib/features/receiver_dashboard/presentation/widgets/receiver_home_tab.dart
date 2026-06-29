@@ -180,7 +180,82 @@ class _ReceiverHomeTabState extends State<ReceiverHomeTab>
               ),
               const SizedBox(height: 24),
 
-              // Emergency Request Section (Banner or Active Card)
+              // Search Bar leading to DonorSearchScreen (Highlighted & Prominent at the top)
+              GestureDetector(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => const DonorSearchScreen(),
+                    ),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: AppColors.bloodGradient,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.deepBloodRed.withOpacity(0.35),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.search_rounded,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "SEARCH FOR DONORS",
+                              style: AppTextStyles.cardTitleSelected.copyWith(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              "Find by location, constituency, or blood group",
+                              style: AppTextStyles.cardBodyUnselected.copyWith(
+                                color: Colors.white.withOpacity(0.9),
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        color: Colors.white,
+                        size: 16,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Emergency Request Section (Banner or Active Card - Less prominent when inactive)
               _activeRequest == null
                   ? GestureDetector(
                       onTap: () {
@@ -193,45 +268,46 @@ class _ReceiverHomeTabState extends State<ReceiverHomeTab>
                       },
                       child: Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(20),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                         decoration: BoxDecoration(
-                          gradient: AppColors.darkBloodGradient,
-                          borderRadius: BorderRadius.circular(24),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.deepBloodRed.withOpacity(0.3),
-                              blurRadius: 15,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
+                          color: AppColors.creamCard,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppColors.creamAccent,
+                            width: 1.5,
+                          ),
                         ),
                         child: Row(
                           children: [
                             const Icon(
-                              Icons.campaign_rounded,
-                              color: Colors.white,
-                              size: 36,
+                              Icons.campaign_outlined,
+                              color: AppColors.textMedium,
+                              size: 24,
                             ),
-                            const SizedBox(width: 16),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     "Need Blood Urgently?",
-                                    style: AppTextStyles.cardTitleSelected
+                                    style: AppTextStyles.cardTitleUnselected
                                         .copyWith(
-                                          fontSize: 16,
+                                          fontSize: 13,
                                           fontWeight: FontWeight.bold,
+                                          color: AppColors.textDark,
                                         ),
                                   ),
-                                  const SizedBox(height: 4),
+                                  const SizedBox(height: 2),
                                   Text(
-                                    "Broadcast an emergency request to all nearby verified donors.",
+                                    "Create an emergency broadcast to nearby donors",
                                     style: AppTextStyles.cardBodyUnselected
                                         .copyWith(
                                           fontSize: 11,
-                                          color: Colors.white.withOpacity(0.85),
+                                          color: AppColors.textMedium,
                                         ),
                                   ),
                                 ],
@@ -239,8 +315,8 @@ class _ReceiverHomeTabState extends State<ReceiverHomeTab>
                             ),
                             const Icon(
                               Icons.arrow_forward_ios_rounded,
-                              color: Colors.white,
-                              size: 16,
+                              color: AppColors.textLight,
+                              size: 14,
                             ),
                           ],
                         ),
@@ -323,7 +399,7 @@ class _ReceiverHomeTabState extends State<ReceiverHomeTab>
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
-                                        "${_activeRequest!['place']}, ${_activeRequest!['district']}",
+                                        "${_activeRequest!['panchayat'] != null && (_activeRequest!['panchayat'] as String).isNotEmpty ? "${_activeRequest!['panchayat']}, " : ""}${_activeRequest!['place']}, ${_activeRequest!['district']}",
                                         style: AppTextStyles.cardBodyUnselected
                                             .copyWith(
                                               fontSize: 13,
@@ -414,55 +490,6 @@ class _ReceiverHomeTabState extends State<ReceiverHomeTab>
                         ],
                       ),
                     ),
-              const SizedBox(height: 24),
-
-              // Search Bar leading to DonorSearchScreen
-              GestureDetector(
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const DonorSearchScreen(),
-                    ),
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: AppColors.creamAccent,
-                      width: 1.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.02),
-                        blurRadius: 8,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.search_rounded,
-                        color: AppColors.textMedium,
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        "Search donors by location or blood group...",
-                        style: AppTextStyles.cardBodyUnselected.copyWith(
-                          color: AppColors.textLight,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
               const SizedBox(height: 24),
 
               // Donors List Header

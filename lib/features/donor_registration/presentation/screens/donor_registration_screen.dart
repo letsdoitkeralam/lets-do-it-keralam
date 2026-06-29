@@ -37,13 +37,15 @@ class _DonorRegistrationScreenState extends State<DonorRegistrationScreen> {
   DateTime? _lastDonationDate;
   bool _isAvailable = true;
   bool _isSaving = false;
+  bool _hasDonatedBefore = false;
 
   final DonorService _donorService = DonorService();
 
   // Selected location values
   String? _selectedState;
   String? _selectedDistrict;
-  String? _selectedPlace;
+  String? _selectedConstituency;
+  String? _selectedPanchayat;
 
 
   @override
@@ -127,9 +129,13 @@ class _DonorRegistrationScreenState extends State<DonorRegistrationScreen> {
         email: _emailController.text.trim().isEmpty
             ? 'Not provided'
             : _emailController.text.trim(),
-        location: '$_selectedPlace, $_selectedDistrict, $_selectedState',
-        lastDonationDate: _formatDate(_lastDonationDate),
+        location: '$_selectedPanchayat, $_selectedConstituency, $_selectedDistrict, $_selectedState',
+        lastDonationDate: _hasDonatedBefore ? _formatDate(_lastDonationDate) : "Never or N/A",
         isAvailable: _isAvailable,
+        panchayat: _selectedPanchayat ?? '',
+        constituency: _selectedConstituency ?? '',
+        district: _selectedDistrict ?? '',
+        state: _selectedState ?? '',
       );
 
       // Save to the 'donors' Firestore collection
@@ -278,7 +284,7 @@ class _DonorRegistrationScreenState extends State<DonorRegistrationScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // Location fields (State -> District -> Place)
+                // Location fields (State -> District -> Constituency -> Panchayat)
                 const TextFieldLabel(text: "State"),
                 DropdownButtonFormField<String>(
                   value: _selectedState,
@@ -309,7 +315,8 @@ class _DonorRegistrationScreenState extends State<DonorRegistrationScreen> {
                     setState(() {
                       _selectedState = value;
                       _selectedDistrict = null;
-                      _selectedPlace = null;
+                      _selectedConstituency = null;
+                      _selectedPanchayat = null;
                     });
                   },
                   validator: (value) {
@@ -376,7 +383,8 @@ class _DonorRegistrationScreenState extends State<DonorRegistrationScreen> {
                           : (value) {
                               setState(() {
                                 _selectedDistrict = value;
-                                _selectedPlace = null;
+                                _selectedConstituency = null;
+                                _selectedPanchayat = null;
                               });
                             },
                       validator: (value) {
@@ -390,7 +398,7 @@ class _DonorRegistrationScreenState extends State<DonorRegistrationScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                const TextFieldLabel(text: "Place / City"),
+                const TextFieldLabel(text: "Constituency / City"),
                 GestureDetector(
                   onTap: _selectedDistrict == null
                       ? () {
@@ -398,7 +406,7 @@ class _DonorRegistrationScreenState extends State<DonorRegistrationScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
-                                "Select District for choosing place",
+                                "Select District for choosing constituency",
                                 style: AppTextStyles.cardBodySelected.copyWith(
                                   color: AppColors.creamBackground,
                                 ),
@@ -412,14 +420,14 @@ class _DonorRegistrationScreenState extends State<DonorRegistrationScreen> {
                   child: AbsorbPointer(
                     absorbing: _selectedDistrict == null,
                     child: DropdownButtonFormField<String>(
-                      value: _selectedPlace,
+                      value: _selectedConstituency,
                       style: AppTextStyles.screenSubtitle.copyWith(
                         color: AppColors.textDark,
                       ),
                       decoration: _buildInputDecoration(
                         _selectedDistrict == null
                             ? "Select District first"
-                            : "Select Place / City",
+                            : "Select Constituency / City",
                         Icons.location_on_outlined,
                       ),
                       dropdownColor: AppColors.creamCard,
@@ -429,13 +437,11 @@ class _DonorRegistrationScreenState extends State<DonorRegistrationScreen> {
                       ),
                       items: _selectedDistrict == null
                           ? null
-                          : kLocationData[_selectedState]![_selectedDistrict]!.map((
-                              place,
-                            ) {
+                          : kLocationData[_selectedState]![_selectedDistrict]!.keys.map((constituency) {
                               return DropdownMenuItem<String>(
-                                value: place,
+                                value: constituency,
                                 child: Text(
-                                  place,
+                                  constituency,
                                   style: AppTextStyles.screenSubtitle.copyWith(
                                     color: AppColors.textDark,
                                   ),
@@ -446,12 +452,81 @@ class _DonorRegistrationScreenState extends State<DonorRegistrationScreen> {
                           ? null
                           : (value) {
                               setState(() {
-                                _selectedPlace = value;
+                                _selectedConstituency = value;
+                                _selectedPanchayat = null;
                               });
                             },
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return "Please select a place";
+                          return "Please select a constituency";
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                const TextFieldLabel(text: "Panchayat"),
+                GestureDetector(
+                  onTap: _selectedConstituency == null
+                      ? () {
+                          ScaffoldMessenger.of(context).clearSnackBars();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                "Select Constituency for choosing panchayat",
+                                style: AppTextStyles.cardBodySelected.copyWith(
+                                  color: AppColors.creamBackground,
+                                ),
+                              ),
+                              backgroundColor: AppColors.deepBloodRed,
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        }
+                      : null,
+                  child: AbsorbPointer(
+                    absorbing: _selectedConstituency == null,
+                    child: DropdownButtonFormField<String>(
+                      value: _selectedPanchayat,
+                      style: AppTextStyles.screenSubtitle.copyWith(
+                        color: AppColors.textDark,
+                      ),
+                      decoration: _buildInputDecoration(
+                        _selectedConstituency == null
+                            ? "Select Constituency first"
+                            : "Select Panchayat",
+                        Icons.pin_drop_outlined,
+                      ),
+                      dropdownColor: AppColors.creamCard,
+                      icon: const Icon(
+                        Icons.arrow_drop_down,
+                        color: AppColors.textMedium,
+                      ),
+                      items: _selectedConstituency == null
+                          ? null
+                          : kLocationData[_selectedState]![_selectedDistrict]![_selectedConstituency]!.map((panchayat) {
+                              return DropdownMenuItem<String>(
+                                value: panchayat,
+                                child: Text(
+                                  panchayat,
+                                  style: AppTextStyles.screenSubtitle.copyWith(
+                                    color: AppColors.textDark,
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                      onChanged: _selectedConstituency == null
+                          ? null
+                          : (value) {
+                              setState(() {
+                                _selectedPanchayat = value;
+                              });
+                            },
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return "Please select a panchayat";
                         }
                         return null;
                       },
@@ -475,59 +550,82 @@ class _DonorRegistrationScreenState extends State<DonorRegistrationScreen> {
                 ),
                 const SizedBox(height: 28),
 
-                // Last Donation Date
-                const TextFieldLabel(text: "Last Donation Date"),
+                // Have you donated blood before question
+                const TextFieldLabel(text: "Have you donated blood before?"),
                 const SizedBox(height: 8),
-                InkWell(
-                  onTap: () => _selectDate(context),
-                  borderRadius: BorderRadius.circular(16),
-                  child: Ink(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 16,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.creamCard,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: AppColors.creamAccent,
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.calendar_today_outlined,
-                              color: AppColors.deepBloodRed,
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              _lastDonationDate == null
-                                  ? "Tap to select date"
-                                  : _formatDate(_lastDonationDate),
-                              style: AppTextStyles.screenSubtitle.copyWith(
-                                color: _lastDonationDate == null
-                                    ? AppColors.textLight
-                                    : AppColors.textDark,
-                                fontWeight: _lastDonationDate == null
-                                    ? FontWeight.normal
-                                    : FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Icon(
-                          Icons.arrow_drop_down,
-                          color: AppColors.textMedium,
-                        ),
-                      ],
-                    ),
-                  ),
+                Row(
+                  children: [
+                    _buildRadioOption("Yes", _hasDonatedBefore, () {
+                      setState(() {
+                        _hasDonatedBefore = true;
+                      });
+                    }),
+                    const SizedBox(width: 32),
+                    _buildRadioOption("No", !_hasDonatedBefore, () {
+                      setState(() {
+                        _hasDonatedBefore = false;
+                        _lastDonationDate = null; // Clear if choosing No
+                      });
+                    }),
+                  ],
                 ),
                 const SizedBox(height: 28),
+
+                if (_hasDonatedBefore) ...[
+                  // Last Donation Date
+                  const TextFieldLabel(text: "Last Donation Date"),
+                  const SizedBox(height: 8),
+                  InkWell(
+                    onTap: () => _selectDate(context),
+                    borderRadius: BorderRadius.circular(16),
+                    child: Ink(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.creamCard,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: AppColors.creamAccent,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.calendar_today_outlined,
+                                color: AppColors.deepBloodRed,
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                _lastDonationDate == null
+                                    ? "Tap to select date"
+                                    : _formatDate(_lastDonationDate),
+                                style: AppTextStyles.screenSubtitle.copyWith(
+                                  color: _lastDonationDate == null
+                                      ? AppColors.textLight
+                                      : AppColors.textDark,
+                                  fontWeight: _lastDonationDate == null
+                                      ? FontWeight.normal
+                                      : FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Icon(
+                            Icons.arrow_drop_down,
+                            color: AppColors.textMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                ],
 
                 // Availability Switch card
                 Container(
@@ -582,36 +680,38 @@ class _DonorRegistrationScreenState extends State<DonorRegistrationScreen> {
                   ),
                 ),
                 // Calculate and show recency warning if applicable
-                () {
-                  bool hasDonatedRecently = false;
-                  int remainingDays = 0;
-                  if (_lastDonationDate != null) {
-                    final today = DateTime(
-                      DateTime.now().year,
-                      DateTime.now().month,
-                      DateTime.now().day,
-                    );
-                    final donationDate = DateTime(
-                      _lastDonationDate!.year,
-                      _lastDonationDate!.month,
-                      _lastDonationDate!.day,
-                    );
-                    final difference = today.difference(donationDate).inDays;
-                    if (difference < 90) {
-                      hasDonatedRecently = true;
-                      remainingDays = 90 - difference;
+                if (_hasDonatedBefore) ...[
+                  () {
+                    bool hasDonatedRecently = false;
+                    int remainingDays = 0;
+                    if (_lastDonationDate != null) {
+                      final today = DateTime(
+                        DateTime.now().year,
+                        DateTime.now().month,
+                        DateTime.now().day,
+                      );
+                      final donationDate = DateTime(
+                        _lastDonationDate!.year,
+                        _lastDonationDate!.month,
+                        _lastDonationDate!.day,
+                      );
+                      final difference = today.difference(donationDate).inDays;
+                      if (difference < 90) {
+                        hasDonatedRecently = true;
+                        remainingDays = 90 - difference;
+                      }
                     }
-                  }
-                  if (_isAvailable && hasDonatedRecently) {
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 12.0),
-                      child: RecentDonationWarningBanner(
-                        remainingDays: remainingDays,
-                      ),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                }(),
+                    if (_isAvailable && hasDonatedRecently) {
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 12.0),
+                        child: RecentDonationWarningBanner(
+                          remainingDays: remainingDays,
+                        ),
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  }(),
+                ],
                 const SizedBox(height: 40),
 
                 // Submit Button
@@ -679,6 +779,50 @@ class _DonorRegistrationScreenState extends State<DonorRegistrationScreen> {
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
         borderSide: const BorderSide(color: AppColors.deepBloodRed, width: 2),
+      ),
+    );
+  }
+
+  Widget _buildRadioOption(String label, bool isSelected, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: isSelected ? AppColors.deepBloodRed : AppColors.textMedium,
+                width: 2,
+              ),
+              color: Colors.transparent,
+            ),
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isSelected ? AppColors.deepBloodRed : Colors.transparent,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: AppTextStyles.cardTitleUnselected.copyWith(
+              fontSize: 14,
+              color: AppColors.textDark,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
       ),
     );
   }

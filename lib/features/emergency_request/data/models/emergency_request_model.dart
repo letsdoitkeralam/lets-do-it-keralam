@@ -6,6 +6,7 @@ class EmergencyRequestModel {
   final String state;
   final String district;
   final String place;
+  final String panchayat;
   final String bloodGroup;
   final int units;
   final DateTime createdAt;
@@ -17,6 +18,7 @@ class EmergencyRequestModel {
     required this.state,
     required this.district,
     required this.place,
+    this.panchayat = '',
     required this.bloodGroup,
     required this.units,
     required this.createdAt,
@@ -30,6 +32,7 @@ class EmergencyRequestModel {
       'state': state,
       'district': district,
       'place': place,
+      'panchayat': panchayat,
       'bloodGroup': bloodGroup,
       'units': units,
       'createdAt': Timestamp.fromDate(createdAt),
@@ -52,6 +55,7 @@ class EmergencyRequestModel {
       state: map['state'] ?? '',
       district: map['district'] ?? '',
       place: map['place'] ?? '',
+      panchayat: map['panchayat'] ?? '',
       bloodGroup: map['bloodGroup'] ?? '',
       units: map['units'] is int
           ? (map['units'] as int)
@@ -67,6 +71,7 @@ class EmergencyRequestModel {
     String? state,
     String? district,
     String? place,
+    String? panchayat,
     String? bloodGroup,
     int? units,
     DateTime? createdAt,
@@ -78,6 +83,7 @@ class EmergencyRequestModel {
       state: state ?? this.state,
       district: district ?? this.district,
       place: place ?? this.place,
+      panchayat: panchayat ?? this.panchayat,
       bloodGroup: bloodGroup ?? this.bloodGroup,
       units: units ?? this.units,
       createdAt: createdAt ?? this.createdAt,

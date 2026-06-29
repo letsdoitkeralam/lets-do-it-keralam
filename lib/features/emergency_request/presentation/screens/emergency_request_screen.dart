@@ -24,7 +24,8 @@ class _EmergencyRequestScreenState extends State<EmergencyRequestScreen> {
   
   String? _selectedState;
   String? _selectedDistrict;
-  String? _selectedPlace;
+  String? _selectedConstituency;
+  String? _selectedPanchayat;
   String? _selectedBloodGroup;
   int? _unitsNeeded;
   bool _isSaving = false;
@@ -47,10 +48,13 @@ class _EmergencyRequestScreenState extends State<EmergencyRequestScreen> {
       return;
     }
 
-    if (_selectedState == null || _selectedDistrict == null || _selectedPlace == null) {
+    if (_selectedState == null ||
+        _selectedDistrict == null ||
+        _selectedConstituency == null ||
+        _selectedPanchayat == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text("Please select a complete location (State, District, Place)."),
+          content: Text("Please select a complete location (State, District, Constituency, Panchayat)."),
           backgroundColor: AppColors.deepBloodRed,
           behavior: SnackBarBehavior.floating,
         ),
@@ -80,7 +84,8 @@ class _EmergencyRequestScreenState extends State<EmergencyRequestScreen> {
         userId: uid,
         state: _selectedState!,
         district: _selectedDistrict!,
-        place: _selectedPlace!,
+        place: _selectedConstituency!,
+        panchayat: _selectedPanchayat!,
         bloodGroup: _selectedBloodGroup!,
         units: _unitsNeeded!,
         createdAt: DateTime.now(),
@@ -224,7 +229,8 @@ class _EmergencyRequestScreenState extends State<EmergencyRequestScreen> {
                     setState(() {
                       _selectedState = value;
                       _selectedDistrict = null;
-                      _selectedPlace = null;
+                      _selectedConstituency = null;
+                      _selectedPanchayat = null;
                     });
                   },
                   validator: (value) {
@@ -277,7 +283,8 @@ class _EmergencyRequestScreenState extends State<EmergencyRequestScreen> {
                           : (value) {
                               setState(() {
                                 _selectedDistrict = value;
-                                _selectedPlace = null;
+                                _selectedConstituency = null;
+                                _selectedPanchayat = null;
                               });
                             },
                       validator: (value) {
@@ -291,7 +298,7 @@ class _EmergencyRequestScreenState extends State<EmergencyRequestScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Place / City Dropdown wrapped with click feedback
+                // Constituency Dropdown wrapped with click feedback
                 GestureDetector(
                   onTap: _selectedDistrict == null
                       ? () {
@@ -299,7 +306,7 @@ class _EmergencyRequestScreenState extends State<EmergencyRequestScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
-                                "Select District for choosing place",
+                                "Select District for choosing constituency",
                                 style: AppTextStyles.cardBodySelected.copyWith(
                                   color: AppColors.creamBackground,
                                 ),
@@ -313,30 +320,85 @@ class _EmergencyRequestScreenState extends State<EmergencyRequestScreen> {
                   child: AbsorbPointer(
                     absorbing: _selectedDistrict == null,
                     child: DropdownButtonFormField<String>(
-                      value: _selectedPlace,
+                      value: _selectedConstituency,
                       dropdownColor: Colors.white,
                       decoration: _buildInputDecoration(
-                        _selectedDistrict == null ? "Select District first" : "Select Place / City",
+                        _selectedDistrict == null ? "Select District first" : "Select Constituency / City",
                         Icons.location_on_outlined,
                       ),
                       items: _selectedDistrict == null
                           ? null
-                          : kLocationData[_selectedState]![_selectedDistrict]!.map((place) {
+                          : kLocationData[_selectedState]![_selectedDistrict]!.keys.map((constituency) {
                               return DropdownMenuItem<String>(
-                                value: place,
-                                child: Text(place, style: AppTextStyles.cardBodyUnselected.copyWith(fontSize: 13, color: AppColors.textDark)),
+                                value: constituency,
+                                child: Text(constituency, style: AppTextStyles.cardBodyUnselected.copyWith(fontSize: 13, color: AppColors.textDark)),
                               );
                             }).toList(),
                       onChanged: _selectedDistrict == null
                           ? null
                           : (value) {
                               setState(() {
-                                _selectedPlace = value;
+                                _selectedConstituency = value;
+                                _selectedPanchayat = null;
                               });
                             },
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return "Please select a place";
+                          return "Please select a constituency";
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Panchayat Dropdown wrapped with click feedback
+                GestureDetector(
+                  onTap: _selectedConstituency == null
+                      ? () {
+                          ScaffoldMessenger.of(context).clearSnackBars();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                "Select Constituency for choosing panchayat",
+                                style: AppTextStyles.cardBodySelected.copyWith(
+                                  color: AppColors.creamBackground,
+                                ),
+                              ),
+                              backgroundColor: AppColors.deepBloodRed,
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        }
+                      : null,
+                  child: AbsorbPointer(
+                    absorbing: _selectedConstituency == null,
+                    child: DropdownButtonFormField<String>(
+                      value: _selectedPanchayat,
+                      dropdownColor: Colors.white,
+                      decoration: _buildInputDecoration(
+                        _selectedConstituency == null ? "Select Constituency first" : "Select Panchayat",
+                        Icons.pin_drop_outlined,
+                      ),
+                      items: _selectedConstituency == null
+                          ? null
+                          : kLocationData[_selectedState]![_selectedDistrict]![_selectedConstituency]!.map((panchayat) {
+                              return DropdownMenuItem<String>(
+                                value: panchayat,
+                                child: Text(panchayat, style: AppTextStyles.cardBodyUnselected.copyWith(fontSize: 13, color: AppColors.textDark)),
+                              );
+                            }).toList(),
+                      onChanged: _selectedConstituency == null
+                          ? null
+                          : (value) {
+                              setState(() {
+                                _selectedPanchayat = value;
+                              });
+                            },
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return "Please select a panchayat";
                         }
                         return null;
                       },

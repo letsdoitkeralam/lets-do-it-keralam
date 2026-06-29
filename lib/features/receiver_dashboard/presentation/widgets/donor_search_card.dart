@@ -6,7 +6,7 @@ import '../../../../core/constants/text_styles.dart';
 import '../../../../core/constants/locations.dart';
 
 class DonorSearchCard extends StatefulWidget {
-  final Function(String? state, String? district, String? place)
+  final Function(String? state, String? district, String? constituency, String? panchayat)
   onLocationChanged;
   final ValueChanged<String?> onBloodGroupFilterChanged;
 
@@ -23,7 +23,8 @@ class DonorSearchCard extends StatefulWidget {
 class _DonorSearchCardState extends State<DonorSearchCard> {
   String? _selectedState;
   String? _selectedDistrict;
-  String? _selectedPlace;
+  String? _selectedConstituency;
+  String? _selectedPanchayat;
   String? _selectedBloodGroup;
 
   final List<String> _bloodGroups = [
@@ -40,17 +41,19 @@ class _DonorSearchCardState extends State<DonorSearchCard> {
   bool get _hasActiveFilters =>
       _selectedState != null ||
       _selectedDistrict != null ||
-      _selectedPlace != null ||
+      _selectedConstituency != null ||
+      _selectedPanchayat != null ||
       _selectedBloodGroup != null;
 
   void _clearAllFilters() {
     setState(() {
       _selectedState = null;
       _selectedDistrict = null;
-      _selectedPlace = null;
+      _selectedConstituency = null;
+      _selectedPanchayat = null;
       _selectedBloodGroup = null;
     });
-    widget.onLocationChanged(null, null, null);
+    widget.onLocationChanged(null, null, null, null);
     widget.onBloodGroupFilterChanged(null);
   }
 
@@ -143,7 +146,7 @@ class _DonorSearchCardState extends State<DonorSearchCard> {
           ),
           const SizedBox(height: 14),
 
-          // Dropdowns layout (State & District in Row, Place below)
+          // Dropdowns layout (State & District in Row, Constituency & Panchayat in another Row)
           Row(
             children: [
               // State Dropdown
@@ -175,12 +178,14 @@ class _DonorSearchCardState extends State<DonorSearchCard> {
                     setState(() {
                       _selectedState = value;
                       _selectedDistrict = null;
-                      _selectedPlace = null;
+                      _selectedConstituency = null;
+                      _selectedPanchayat = null;
                     });
                     widget.onLocationChanged(
                       _selectedState,
                       _selectedDistrict,
-                      _selectedPlace,
+                      _selectedConstituency,
+                      _selectedPanchayat,
                     );
                   },
                 ),
@@ -217,7 +222,7 @@ class _DonorSearchCardState extends State<DonorSearchCard> {
                         fontSize: 13,
                       ),
                       decoration: _buildDropdownDecoration(
-                        _selectedState == null ? "District" : "District",
+                        "District",
                         Icons.location_city_outlined,
                       ),
                       dropdownColor: Colors.white,
@@ -242,12 +247,14 @@ class _DonorSearchCardState extends State<DonorSearchCard> {
                           : (value) {
                               setState(() {
                                 _selectedDistrict = value;
-                                _selectedPlace = null;
+                                _selectedConstituency = null;
+                                _selectedPanchayat = null;
                               });
                               widget.onLocationChanged(
                                 _selectedState,
                                 _selectedDistrict,
-                                _selectedPlace,
+                                _selectedConstituency,
+                                _selectedPanchayat,
                               );
                             },
                     ),
@@ -258,68 +265,141 @@ class _DonorSearchCardState extends State<DonorSearchCard> {
           ),
           const SizedBox(height: 10),
 
-          // Place / City Dropdown
-          GestureDetector(
-            onTap: _selectedDistrict == null
-                ? () {
-                    ScaffoldMessenger.of(context).clearSnackBars();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          "Select District for choosing place",
-                          style: AppTextStyles.cardBodySelected.copyWith(
-                            color: AppColors.creamBackground,
-                          ),
-                        ),
-                        backgroundColor: AppColors.deepBloodRed,
-                        behavior: SnackBarBehavior.floating,
+          // Constituency & Panchayat Dropdowns Row
+          Row(
+            children: [
+              // Constituency / City Dropdown
+              Expanded(
+                child: GestureDetector(
+                  onTap: _selectedDistrict == null
+                      ? () {
+                          ScaffoldMessenger.of(context).clearSnackBars();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                "Select District for choosing constituency",
+                                style: AppTextStyles.cardBodySelected.copyWith(
+                                  color: AppColors.creamBackground,
+                                ),
+                              ),
+                              backgroundColor: AppColors.deepBloodRed,
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        }
+                      : null,
+                  child: AbsorbPointer(
+                    absorbing: _selectedDistrict == null,
+                    child: DropdownButtonFormField<String>(
+                      value: _selectedConstituency,
+                      isExpanded: true,
+                      style: AppTextStyles.cardBodyUnselected.copyWith(
+                        color: AppColors.textDark,
+                        fontSize: 13,
                       ),
-                    );
-                  }
-                : null,
-            child: AbsorbPointer(
-              absorbing: _selectedDistrict == null,
-              child: DropdownButtonFormField<String>(
-                value: _selectedPlace,
-                isExpanded: true,
-                style: AppTextStyles.cardBodyUnselected.copyWith(
-                  color: AppColors.textDark,
-                  fontSize: 13,
+                      decoration: _buildDropdownDecoration(
+                        "Constituency",
+                        Icons.location_on_outlined,
+                      ),
+                      dropdownColor: Colors.white,
+                      icon: const Icon(
+                        Icons.arrow_drop_down,
+                        color: AppColors.textMedium,
+                        size: 20,
+                      ),
+                      items: _selectedDistrict == null
+                          ? null
+                          : kLocationData[_selectedState]![_selectedDistrict]!.keys.map((constituency) {
+                              return DropdownMenuItem<String>(
+                                value: constituency,
+                                child: Text(constituency, overflow: TextOverflow.ellipsis),
+                              );
+                            }).toList(),
+                      onChanged: _selectedDistrict == null
+                          ? null
+                          : (value) {
+                              setState(() {
+                                _selectedConstituency = value;
+                                _selectedPanchayat = null;
+                              });
+                              widget.onLocationChanged(
+                                _selectedState,
+                                _selectedDistrict,
+                                _selectedConstituency,
+                                _selectedPanchayat,
+                              );
+                            },
+                    ),
+                  ),
                 ),
-                decoration: _buildDropdownDecoration(
-                  "Place / City",
-                  Icons.location_on_outlined,
-                ),
-                dropdownColor: Colors.white,
-                icon: const Icon(
-                  Icons.arrow_drop_down,
-                  color: AppColors.textMedium,
-                  size: 20,
-                ),
-                items: _selectedDistrict == null
-                    ? null
-                    : kLocationData[_selectedState]![_selectedDistrict]!.map((
-                        place,
-                      ) {
-                        return DropdownMenuItem<String>(
-                          value: place,
-                          child: Text(place, overflow: TextOverflow.ellipsis),
-                        );
-                      }).toList(),
-                onChanged: _selectedDistrict == null
-                    ? null
-                    : (value) {
-                        setState(() {
-                          _selectedPlace = value;
-                        });
-                        widget.onLocationChanged(
-                          _selectedState,
-                          _selectedDistrict,
-                          _selectedPlace,
-                        );
-                      },
               ),
-            ),
+              const SizedBox(width: 10),
+
+              // Panchayat Dropdown
+              Expanded(
+                child: GestureDetector(
+                  onTap: _selectedConstituency == null
+                      ? () {
+                          ScaffoldMessenger.of(context).clearSnackBars();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                "Select Constituency for choosing panchayat",
+                                style: AppTextStyles.cardBodySelected.copyWith(
+                                  color: AppColors.creamBackground,
+                                ),
+                              ),
+                              backgroundColor: AppColors.deepBloodRed,
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        }
+                      : null,
+                  child: AbsorbPointer(
+                    absorbing: _selectedConstituency == null,
+                    child: DropdownButtonFormField<String>(
+                      value: _selectedPanchayat,
+                      isExpanded: true,
+                      style: AppTextStyles.cardBodyUnselected.copyWith(
+                        color: AppColors.textDark,
+                        fontSize: 13,
+                      ),
+                      decoration: _buildDropdownDecoration(
+                        "Panchayat",
+                        Icons.pin_drop_outlined,
+                      ),
+                      dropdownColor: Colors.white,
+                      icon: const Icon(
+                        Icons.arrow_drop_down,
+                        color: AppColors.textMedium,
+                        size: 20,
+                      ),
+                      items: _selectedConstituency == null
+                          ? null
+                          : kLocationData[_selectedState]![_selectedDistrict]![_selectedConstituency]!.map((panchayat) {
+                              return DropdownMenuItem<String>(
+                                value: panchayat,
+                                child: Text(panchayat, overflow: TextOverflow.ellipsis),
+                              );
+                            }).toList(),
+                      onChanged: _selectedConstituency == null
+                          ? null
+                          : (value) {
+                              setState(() {
+                                _selectedPanchayat = value;
+                              });
+                              widget.onLocationChanged(
+                                _selectedState,
+                                _selectedDistrict,
+                                _selectedConstituency,
+                                _selectedPanchayat,
+                              );
+                            },
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 14),
 

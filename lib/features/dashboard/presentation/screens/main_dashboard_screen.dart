@@ -79,6 +79,10 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                 location: '',
                 lastDonationDate: '',
                 isAvailable: false,
+                panchayat: '',
+                constituency: '',
+                district: '',
+                state: '',
               );
             });
           }
