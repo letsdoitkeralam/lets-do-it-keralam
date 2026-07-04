@@ -8,6 +8,7 @@ class ReceiverHomeState {
   final Map<String, dynamic>? activeRequest;
   final bool isResolvingRequest;
   final String? errorMessage;
+  final int visibleCount;
 
   ReceiverHomeState({
     this.allDonors = const [],
@@ -17,6 +18,7 @@ class ReceiverHomeState {
     this.activeRequest,
     this.isResolvingRequest = false,
     this.errorMessage,
+    this.visibleCount = 15,
   });
 
   ReceiverHomeState copyWith({
@@ -27,6 +29,7 @@ class ReceiverHomeState {
     Map<String, dynamic>? Function()? activeRequest,
     bool? isResolvingRequest,
     String? Function()? errorMessage,
+    int? visibleCount,
   }) {
     return ReceiverHomeState(
       allDonors: allDonors ?? this.allDonors,
@@ -36,6 +39,7 @@ class ReceiverHomeState {
       activeRequest: activeRequest != null ? activeRequest() : this.activeRequest,
       isResolvingRequest: isResolvingRequest ?? this.isResolvingRequest,
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
+      visibleCount: visibleCount ?? this.visibleCount,
     );
   }
 }

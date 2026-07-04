@@ -12,7 +12,7 @@ class DonorSearchBloc extends Bloc<DonorSearchEvent, DonorSearchState> {
 
   DonorSearchBloc() : super(DonorSearchState()) {
     on<LoadDonors>((event, emit) {
-      emit(state.copyWith(isLoading: true, errorMessage: () => null));
+      emit(state.copyWith(isLoading: true, errorMessage: () => null, visibleCount: 15));
       _donorsSubscription?.cancel();
       _donorsSubscription = _donorService.getDonorsStream().listen(
         (donors) {
@@ -63,6 +63,7 @@ class DonorSearchBloc extends Bloc<DonorSearchEvent, DonorSearchState> {
         selectedConstituency: () => event.constituency,
         selectedPanchayat: () => event.panchayat,
         filteredDonors: filtered,
+        visibleCount: 15,
       ));
     });
 
@@ -78,7 +79,12 @@ class DonorSearchBloc extends Bloc<DonorSearchEvent, DonorSearchState> {
       emit(state.copyWith(
         bloodGroupFilter: () => event.bloodGroup,
         filteredDonors: filtered,
+        visibleCount: 15,
       ));
+    });
+
+    on<LoadMoreSearchDonors>((event, emit) {
+      emit(state.copyWith(visibleCount: state.visibleCount + 20));
     });
   }
 

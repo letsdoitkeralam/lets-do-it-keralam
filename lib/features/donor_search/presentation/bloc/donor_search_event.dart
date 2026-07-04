@@ -32,3 +32,6 @@ class ChangeBloodGroupFilter extends DonorSearchEvent {
   final String? bloodGroup;
   ChangeBloodGroupFilter(this.bloodGroup);
 }
+
+class LoadMoreSearchDonors extends DonorSearchEvent {}
+

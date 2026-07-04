@@ -10,6 +10,7 @@ class DonorSearchState {
   final String? selectedConstituency;
   final String? selectedPanchayat;
   final String? bloodGroupFilter;
+  final int visibleCount;
 
   DonorSearchState({
     this.allDonors = const [],
@@ -21,6 +22,7 @@ class DonorSearchState {
     this.selectedConstituency,
     this.selectedPanchayat,
     this.bloodGroupFilter,
+    this.visibleCount = 15,
   });
 
   DonorSearchState copyWith({
@@ -33,6 +35,7 @@ class DonorSearchState {
     String? Function()? selectedConstituency,
     String? Function()? selectedPanchayat,
     String? Function()? bloodGroupFilter,
+    int? visibleCount,
   }) {
     return DonorSearchState(
       allDonors: allDonors ?? this.allDonors,
@@ -44,6 +47,7 @@ class DonorSearchState {
       selectedConstituency: selectedConstituency != null ? selectedConstituency() : this.selectedConstituency,
       selectedPanchayat: selectedPanchayat != null ? selectedPanchayat() : this.selectedPanchayat,
       bloodGroupFilter: bloodGroupFilter != null ? bloodGroupFilter() : this.bloodGroupFilter,
+      visibleCount: visibleCount ?? this.visibleCount,
     );
   }
 }

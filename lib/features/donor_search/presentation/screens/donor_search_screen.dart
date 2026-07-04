@@ -185,18 +185,43 @@ class DonorSearchScreen extends StatelessWidget {
                                       ],
                                     ),
                                   )
-                                : ListView.separated(
-                                    shrinkWrap: true,
-                                    physics:
-                                        const NeverScrollableScrollPhysics(),
-                                    itemCount: state.filteredDonors.length,
-                                    separatorBuilder: (context, index) =>
-                                        const SizedBox(height: 12),
-                                    itemBuilder: (context, index) {
-                                      return DonorListItem(
-                                        donor: state.filteredDonors[index],
-                                      );
-                                    },
+                                : Column(
+                                    children: [
+                                      ListView.separated(
+                                        shrinkWrap: true,
+                                        physics:
+                                            const NeverScrollableScrollPhysics(),
+                                        itemCount: state.filteredDonors.take(state.visibleCount).length,
+                                        separatorBuilder: (context, index) =>
+                                            const SizedBox(height: 12),
+                                        itemBuilder: (context, index) {
+                                          return DonorListItem(
+                                            donor: state.filteredDonors[index],
+                                          );
+                                        },
+                                      ),
+                                      if (state.filteredDonors.length > state.visibleCount) ...[
+                                        const SizedBox(height: 16),
+                                        Center(
+                                          child: TextButton.icon(
+                                            onPressed: () {
+                                              context.read<DonorSearchBloc>().add(LoadMoreSearchDonors());
+                                            },
+                                            icon: const Icon(
+                                              Icons.expand_more_rounded,
+                                              color: AppColors.deepBloodRed,
+                                            ),
+                                            label: Text(
+                                              "See More",
+                                              style: AppTextStyles.cardBodyUnselected.copyWith(
+                                                color: AppColors.deepBloodRed,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                     const SizedBox(height: 32),
                   ],

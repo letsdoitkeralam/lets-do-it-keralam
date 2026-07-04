@@ -14,7 +14,11 @@ class ReceiverHomeBloc extends Bloc<ReceiverHomeEvent, ReceiverHomeState> {
 
   ReceiverHomeBloc() : super(ReceiverHomeState()) {
     on<LoadReceiverHomeData>((event, emit) {
-      emit(state.copyWith(isLoadingDonors: true));
+      if (state.allDonors.isEmpty) {
+        emit(state.copyWith(isLoadingDonors: true, visibleCount: 15));
+      } else {
+        emit(state.copyWith(visibleCount: 15));
+      }
       
       _donorSubscription?.cancel();
       _donorSubscription = _donorService.getDonorsStream().listen(
@@ -74,6 +78,10 @@ class ReceiverHomeBloc extends Bloc<ReceiverHomeEvent, ReceiverHomeState> {
 
     on<ClearErrorMessage>((event, emit) {
       emit(state.copyWith(errorMessage: () => null));
+    });
+
+    on<LoadMoreDonors>((event, emit) {
+      emit(state.copyWith(visibleCount: state.visibleCount + 20));
     });
   }
 

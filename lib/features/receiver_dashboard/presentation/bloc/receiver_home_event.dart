@@ -25,3 +25,6 @@ class ResolveActiveRequest extends ReceiverHomeEvent {
 }
 
 class ClearErrorMessage extends ReceiverHomeEvent {}
+
+class LoadMoreDonors extends ReceiverHomeEvent {}
+

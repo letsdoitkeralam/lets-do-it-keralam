@@ -601,18 +601,43 @@ class _ReceiverHomeTabState extends State<ReceiverHomeTab>
                                           ],
                                         ),
                                       )
-                                    : ListView.separated(
-                                        shrinkWrap: true,
-                                        physics:
-                                            const NeverScrollableScrollPhysics(),
-                                        itemCount: filteredDonors.length,
-                                        separatorBuilder: (context, index) =>
-                                            const SizedBox(height: 12),
-                                        itemBuilder: (context, index) {
-                                          return DonorListItem(
-                                            donor: filteredDonors[index],
-                                          );
-                                        },
+                                    : Column(
+                                        children: [
+                                          ListView.separated(
+                                            shrinkWrap: true,
+                                            physics:
+                                                const NeverScrollableScrollPhysics(),
+                                            itemCount: filteredDonors.take(state.visibleCount).length,
+                                            separatorBuilder: (context, index) =>
+                                                const SizedBox(height: 12),
+                                            itemBuilder: (context, index) {
+                                              return DonorListItem(
+                                                donor: filteredDonors[index],
+                                              );
+                                            },
+                                          ),
+                                          if (filteredDonors.length > state.visibleCount) ...[
+                                            const SizedBox(height: 16),
+                                            Center(
+                                              child: TextButton.icon(
+                                                onPressed: () {
+                                                  context.read<ReceiverHomeBloc>().add(LoadMoreDonors());
+                                                },
+                                                icon: const Icon(
+                                                  Icons.expand_more_rounded,
+                                                  color: AppColors.deepBloodRed,
+                                                ),
+                                                label: Text(
+                                                  "See More",
+                                                  style: AppTextStyles.cardBodyUnselected.copyWith(
+                                                    color: AppColors.deepBloodRed,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
                                       ),
                             const SizedBox(height: 32),
                           ],
