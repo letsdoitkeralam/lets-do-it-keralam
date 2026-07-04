@@ -5,6 +5,7 @@ class ComplaintModel {
   final String reason;
   final DateTime createdAt;
   final Map<String, dynamic> donorDetails;
+  final Map<String, dynamic> reporterDetails;
 
   ComplaintModel({
     required this.id,
@@ -13,6 +14,7 @@ class ComplaintModel {
     required this.reason,
     required this.createdAt,
     required this.donorDetails,
+    this.reporterDetails = const {},
   });
 
   Map<String, dynamic> toMap() {
@@ -23,6 +25,7 @@ class ComplaintModel {
       'reason': reason,
       'createdAt': createdAt.toIso8601String(),
       'donorDetails': donorDetails,
+      'reporterDetails': reporterDetails,
     };
   }
 
@@ -36,6 +39,7 @@ class ComplaintModel {
           ? DateTime.tryParse(map['createdAt'].toString()) ?? DateTime.now()
           : DateTime.now(),
       donorDetails: map['donorDetails'] ?? {},
+      reporterDetails: map['reporterDetails'] ?? {},
     );
   }
 }

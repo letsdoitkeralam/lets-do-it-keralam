@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use
 
+import 'package:blood_group/core/services/donor_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -61,15 +62,18 @@ class DonorDetailsScreen extends StatelessWidget {
                         fontSize: 14,
                       ),
                       decoration: InputDecoration(
-                        hintText: 'Enter reason (e.g. invalid number, bad behavior, unavailable...)',
+                        hintText:
+                            'Enter reason (e.g. invalid number, bad behavior, unavailable...)',
                         hintStyle: AppTextStyles.cardBodyUnselected.copyWith(
                           color: AppColors.textLight,
                           fontSize: 13,
                         ),
                         filled: true,
                         fillColor: Colors.white,
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: const BorderSide(
@@ -114,7 +118,9 @@ class DonorDetailsScreen extends StatelessWidget {
               ),
               actions: [
                 TextButton(
-                  onPressed: isSubmitting ? null : () => Navigator.of(context).pop(),
+                  onPressed: isSubmitting
+                      ? null
+                      : () => Navigator.of(context).pop(),
                   child: const Text(
                     'CANCEL',
                     style: TextStyle(
@@ -136,11 +142,14 @@ class DonorDetailsScreen extends StatelessWidget {
                       : () async {
                           if (formKey.currentState?.validate() ?? false) {
                             setDialogState(() => isSubmitting = true);
-                            final currentUser = FirebaseAuth.instance.currentUser;
+                            final currentUser =
+                                FirebaseAuth.instance.currentUser;
                             if (currentUser == null) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text("Error: You must be logged in to report a donor."),
+                                  content: Text(
+                                    "Error: You must be logged in to report a donor.",
+                                  ),
                                   backgroundColor: AppColors.deepBloodRed,
                                   behavior: SnackBarBehavior.floating,
                                 ),
@@ -148,28 +157,45 @@ class DonorDetailsScreen extends StatelessWidget {
                               Navigator.of(context).pop();
                               return;
                             }
-
-                            final String docId = FirebaseFirestore.instance.collection('complaints').doc().id;
-                            final complaint = ComplaintModel(
-                              id: docId,
-                              reportedBy: currentUser.uid,
-                              reportedDonorId: donor.donorId,
-                              reason: reasonController.text.trim(),
-                              createdAt: DateTime.now(),
-                              donorDetails: donor.toMap(),
-                            );
-
                             try {
-                              await ComplaintService().submitComplaint(complaint);
+                              final reporterUser = await DonorService()
+                                  .getRegisteredUser(currentUser.uid);
+                              final reporterDetails = {
+                                'name': reporterUser?.name ?? 'Unknown User',
+                                'email':
+                                    reporterUser?.email ??
+                                    currentUser.email ??
+                                    'N/A',
+                                'phone': reporterUser?.phone ?? 'N/A',
+                              };
+
+                              final String docId = FirebaseFirestore.instance
+                                  .collection('complaints')
+                                  .doc()
+                                  .id;
+                              final complaint = ComplaintModel(
+                                id: docId,
+                                reportedBy: currentUser.uid,
+                                reportedDonorId: donor.donorId,
+                                reason: reasonController.text.trim(),
+                                createdAt: DateTime.now(),
+                                donorDetails: donor.toMap(),
+                                reporterDetails: reporterDetails,
+                              );
+
+                              await ComplaintService().submitComplaint(
+                                complaint,
+                              );
                               if (context.mounted) {
                                 Navigator.of(context).pop();
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
                                       'Report submitted successfully!',
-                                      style: AppTextStyles.cardBodySelected.copyWith(
-                                        color: AppColors.creamBackground,
-                                      ),
+                                      style: AppTextStyles.cardBodySelected
+                                          .copyWith(
+                                            color: AppColors.creamBackground,
+                                          ),
                                     ),
                                     backgroundColor: const Color(0xFF10B981),
                                     behavior: SnackBarBehavior.floating,
@@ -186,9 +212,10 @@ class DonorDetailsScreen extends StatelessWidget {
                                   SnackBar(
                                     content: Text(
                                       'Failed to submit report: ${e.toString()}',
-                                      style: AppTextStyles.cardBodySelected.copyWith(
-                                        color: AppColors.creamBackground,
-                                      ),
+                                      style: AppTextStyles.cardBodySelected
+                                          .copyWith(
+                                            color: AppColors.creamBackground,
+                                          ),
                                     ),
                                     backgroundColor: AppColors.deepBloodRed,
                                     behavior: SnackBarBehavior.floating,
@@ -247,11 +274,11 @@ class DonorDetailsScreen extends StatelessWidget {
         .replaceAll(' ', '')
         .replaceAll('+', '')
         .replaceAll('-', '');
-    
+
     if (cleanPhone.startsWith('0')) {
       cleanPhone = cleanPhone.substring(1);
     }
-    
+
     if (cleanPhone.length == 10) {
       cleanPhone = '91$cleanPhone';
     }
@@ -531,7 +558,10 @@ class DonorDetailsScreen extends StatelessWidget {
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.deepBloodRed,
-                    side: const BorderSide(color: AppColors.deepBloodRed, width: 1.5),
+                    side: const BorderSide(
+                      color: AppColors.deepBloodRed,
+                      width: 1.5,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),

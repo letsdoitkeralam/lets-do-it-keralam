@@ -1,6 +1,8 @@
 // ignore_for_file: deprecated_member_use
 
 import 'dart:async';
+import 'package:blood_group/features/admin/data/services/admin_service.dart';
+import 'package:blood_group/features/admin/presentation/dashboard/screens/admin_dashboard_screen.dart';
 import 'package:blood_group/features/auth/presentation/login/screens/login_screen.dart';
 import 'package:blood_group/features/notifications/data/services/notification_service.dart';
 import 'package:flutter/material.dart';
@@ -104,6 +106,19 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _navigateToNextScreen() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
+      final emailToCheck = user.email;
+      if (emailToCheck != null) {
+        final bool isAdminUser = await AdminService.instance.isAdmin(emailToCheck);
+        if (isAdminUser) {
+          if (mounted) {
+            Navigator.of(context).pushReplacement(
+              FadeScalePageRoute(child: const AdminDashboardScreen()),
+            );
+            return;
+          }
+        }
+      }
+
       try {
         final donor = await DonorService().getDonorProfile(user.uid);
         if (mounted) {

@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/constants/colors.dart';
 import '../../../../core/constants/text_styles.dart';
-import '../../../../core/constants/locations.dart';
+import '../../../../core/services/location_service.dart';
 import '../../../donor_registration/data/models/donor_model.dart';
 import '../../../donor_registration/presentation/widgets/text_field_label.dart';
 import '../../../donor_registration/presentation/widgets/blood_group_grid.dart';
@@ -79,8 +79,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         _selectedState = parts[1];
 
         // Find district and constituency if possible
-        if (kLocationData.containsKey(_selectedState)) {
-          final stateDistricts = kLocationData[_selectedState]!;
+        if (LocationService.locations.containsKey(_selectedState)) {
+          final stateDistricts = LocationService.locations[_selectedState]!;
           outerLoop:
           for (final districtEntry in stateDistricts.entries) {
             for (final constituencyEntry in districtEntry.value.entries) {
@@ -375,7 +375,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     Icons.arrow_drop_down,
                     color: AppColors.textMedium,
                   ),
-                  items: kLocationData.keys.map((state) {
+                  items: LocationService.locations.keys.map((state) {
                     return DropdownMenuItem<String>(
                       value: state,
                       child: Text(
@@ -442,7 +442,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                       ),
                       items: _selectedState == null
                           ? null
-                          : kLocationData[_selectedState]!.keys.map((district) {
+                          : LocationService.locations[_selectedState]!.keys.map((district) {
                               return DropdownMenuItem<String>(
                                 value: district,
                                 child: Text(
@@ -512,7 +512,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                       ),
                       items: _selectedDistrict == null
                           ? null
-                          : kLocationData[_selectedState]![_selectedDistrict]!.keys.map((constituency) {
+                          : LocationService.locations[_selectedState]![_selectedDistrict]!.keys.map((constituency) {
                               return DropdownMenuItem<String>(
                                 value: constituency,
                                 child: Text(
@@ -581,7 +581,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                       ),
                       items: _selectedConstituency == null
                           ? null
-                          : kLocationData[_selectedState]![_selectedDistrict]![_selectedConstituency]!.map((panchayat) {
+                          : LocationService.locations[_selectedState]![_selectedDistrict]![_selectedConstituency]!.map((panchayat) {
                               return DropdownMenuItem<String>(
                                 value: panchayat,
                                 child: Text(

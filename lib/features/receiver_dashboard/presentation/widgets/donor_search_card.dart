@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/colors.dart';
 import '../../../../core/constants/text_styles.dart';
-import '../../../../core/constants/locations.dart';
+import '../../../../core/services/location_service.dart';
 
 class DonorSearchCard extends StatefulWidget {
   final Function(String? state, String? district, String? constituency, String? panchayat)
@@ -168,7 +168,7 @@ class _DonorSearchCardState extends State<DonorSearchCard> {
                     color: AppColors.textMedium,
                     size: 20,
                   ),
-                  items: kLocationData.keys.map((state) {
+                  items: LocationService.locations.keys.map((state) {
                     return DropdownMenuItem<String>(
                       value: state,
                       child: Text(state, overflow: TextOverflow.ellipsis),
@@ -233,7 +233,7 @@ class _DonorSearchCardState extends State<DonorSearchCard> {
                       ),
                       items: _selectedState == null
                           ? null
-                          : kLocationData[_selectedState]!.keys.map((district) {
+                          : LocationService.locations[_selectedState]!.keys.map((district) {
                               return DropdownMenuItem<String>(
                                 value: district,
                                 child: Text(
@@ -309,7 +309,7 @@ class _DonorSearchCardState extends State<DonorSearchCard> {
                       ),
                       items: _selectedDistrict == null
                           ? null
-                          : kLocationData[_selectedState]![_selectedDistrict]!.keys.map((constituency) {
+                          : LocationService.locations[_selectedState]![_selectedDistrict]!.keys.map((constituency) {
                               return DropdownMenuItem<String>(
                                 value: constituency,
                                 child: Text(constituency, overflow: TextOverflow.ellipsis),
@@ -376,7 +376,7 @@ class _DonorSearchCardState extends State<DonorSearchCard> {
                       ),
                       items: _selectedConstituency == null
                           ? null
-                          : kLocationData[_selectedState]![_selectedDistrict]![_selectedConstituency]!.map((panchayat) {
+                          : LocationService.locations[_selectedState]![_selectedDistrict]![_selectedConstituency]!.map((panchayat) {
                               return DropdownMenuItem<String>(
                                 value: panchayat,
                                 child: Text(panchayat, overflow: TextOverflow.ellipsis),

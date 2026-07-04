@@ -2,6 +2,8 @@ import 'package:blood_group/core/constants/colors.dart';
 import 'package:blood_group/core/constants/text_styles.dart';
 import 'package:blood_group/core/services/donor_service.dart';
 import 'package:blood_group/core/services/firebase_auth_service.dart';
+import 'package:blood_group/features/admin/data/services/admin_service.dart';
+import 'package:blood_group/features/admin/presentation/dashboard/screens/admin_dashboard_screen.dart';
 import 'package:blood_group/features/dashboard/presentation/screens/main_dashboard_screen.dart';
 import 'package:blood_group/features/notifications/data/services/notification_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -182,13 +184,46 @@ class _LoginScreenState extends State<LoginScreen>
 
     setState(() => _isLoading = true);
 
+    final String email = _emailController.text.trim();
+    final String password = _passwordController.text;
+
     try {
-      final user = await _authService.signIn(
-        _emailController.text.trim(),
-        _passwordController.text,
-      );
+      // Check if credentials match a document in the admin collection directly
+      final bool isAdminVerified = await AdminService.instance.verifyAdminCredentials(email, password);
+      if (isAdminVerified) {
+        try {
+          await _authService.signIn(email, password);
+        } catch (_) {}
+
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => const AdminDashboardScreen(),
+          ),
+          (route) => false,
+        );
+        return;
+      }
+
+      final user = await _authService.signIn(email, password);
 
       if (user != null) {
+        final emailToCheck = user.email ?? email;
+        final bool isAdminUser = await AdminService.instance.isAdmin(emailToCheck);
+
+        if (isAdminUser) {
+          if (!mounted) return;
+          setState(() => _isLoading = false);
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(
+              builder: (_) => const AdminDashboardScreen(),
+            ),
+            (route) => false,
+          );
+          return;
+        }
+
         final donor = await _donorService.getDonorProfile(user.uid);
 
         try {

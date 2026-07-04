@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/constants/colors.dart';
 import '../../../../core/constants/text_styles.dart';
-import '../../../../core/constants/locations.dart';
+import '../../../../core/services/location_service.dart';
 import '../../data/models/emergency_request_model.dart';
 import '../../data/services/emergency_request_service.dart';
 import '../../../../core/utils/app_talker.dart';
@@ -219,7 +219,7 @@ class _EmergencyRequestScreenState extends State<EmergencyRequestScreen> {
                     "Select State",
                     Icons.map_outlined,
                   ),
-                  items: kLocationData.keys.map((state) {
+                  items: LocationService.locations.keys.map((state) {
                     return DropdownMenuItem<String>(
                       value: state,
                       child: Text(state, style: AppTextStyles.cardBodyUnselected.copyWith(fontSize: 13, color: AppColors.textDark)),
@@ -272,7 +272,7 @@ class _EmergencyRequestScreenState extends State<EmergencyRequestScreen> {
                       ),
                       items: _selectedState == null
                           ? null
-                          : kLocationData[_selectedState]!.keys.map((district) {
+                          : LocationService.locations[_selectedState]!.keys.map((district) {
                               return DropdownMenuItem<String>(
                                 value: district,
                                 child: Text(district, style: AppTextStyles.cardBodyUnselected.copyWith(fontSize: 13, color: AppColors.textDark)),
@@ -328,7 +328,7 @@ class _EmergencyRequestScreenState extends State<EmergencyRequestScreen> {
                       ),
                       items: _selectedDistrict == null
                           ? null
-                          : kLocationData[_selectedState]![_selectedDistrict]!.keys.map((constituency) {
+                          : LocationService.locations[_selectedState]![_selectedDistrict]!.keys.map((constituency) {
                               return DropdownMenuItem<String>(
                                 value: constituency,
                                 child: Text(constituency, style: AppTextStyles.cardBodyUnselected.copyWith(fontSize: 13, color: AppColors.textDark)),
@@ -383,7 +383,7 @@ class _EmergencyRequestScreenState extends State<EmergencyRequestScreen> {
                       ),
                       items: _selectedConstituency == null
                           ? null
-                          : kLocationData[_selectedState]![_selectedDistrict]![_selectedConstituency]!.map((panchayat) {
+                          : LocationService.locations[_selectedState]![_selectedDistrict]![_selectedConstituency]!.map((panchayat) {
                               return DropdownMenuItem<String>(
                                 value: panchayat,
                                 child: Text(panchayat, style: AppTextStyles.cardBodyUnselected.copyWith(fontSize: 13, color: AppColors.textDark)),

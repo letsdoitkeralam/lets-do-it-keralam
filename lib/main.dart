@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'core/constants/colors.dart';
 import 'core/network/network_observer.dart';
+import 'core/services/location_service.dart';
 import 'features/splash/presentation/screens/splash_screen.dart';
 
 void main() async {
@@ -22,6 +23,7 @@ void main() async {
     ),
   );
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await LocationService.init();
   runApp(const MyApp());
 }
 
