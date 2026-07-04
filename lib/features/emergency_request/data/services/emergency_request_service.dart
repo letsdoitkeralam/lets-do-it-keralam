@@ -61,4 +61,14 @@ class EmergencyRequestService {
           return null;
         });
   }
+
+  // Stream all emergency requests, sorted by latest first
+  Stream<List<EmergencyRequestModel>> getAllRequestsStream() {
+    return _requestsCollection
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => EmergencyRequestModel.fromMap(doc.data()))
+            .toList());
+  }
 }

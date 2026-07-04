@@ -14,20 +14,37 @@ class SendNotificationBloc
           isSending: true,
           isSuccess: false,
           errorMessage: () => null,
+          pendingTitle: () => event.title,
+          pendingBody: () => event.body,
         ),
       );
       try {
         await _adminService.sendBroadcastNotification(event.title, event.body);
-        emit(state.copyWith(isSending: false, isSuccess: true));
+        emit(state.copyWith(
+          isSending: false,
+          isSuccess: true,
+          pendingTitle: () => null,
+          pendingBody: () => null,
+        ));
       } catch (e) {
         emit(
-          state.copyWith(isSending: false, errorMessage: () => e.toString()),
+          state.copyWith(
+            isSending: false,
+            errorMessage: () => e.toString(),
+            pendingTitle: () => null,
+            pendingBody: () => null,
+          ),
         );
       }
     });
 
     on<ClearSendNotificationStatus>((event, emit) {
-      emit(state.copyWith(isSuccess: false, errorMessage: () => null));
+      emit(state.copyWith(
+        isSuccess: false,
+        errorMessage: () => null,
+        pendingTitle: () => null,
+        pendingBody: () => null,
+      ));
     });
   }
 }

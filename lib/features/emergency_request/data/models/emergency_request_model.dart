@@ -11,6 +11,8 @@ class EmergencyRequestModel {
   final int units;
   final DateTime createdAt;
   final bool resolved;
+  final String status; // 'active', 'solved', 'removed'
+  final String? actionMessage;
 
   EmergencyRequestModel({
     required this.id,
@@ -23,6 +25,8 @@ class EmergencyRequestModel {
     required this.units,
     required this.createdAt,
     this.resolved = false,
+    this.status = 'active',
+    this.actionMessage,
   });
 
   Map<String, dynamic> toMap() {
@@ -37,6 +41,8 @@ class EmergencyRequestModel {
       'units': units,
       'createdAt': Timestamp.fromDate(createdAt),
       'resolved': resolved,
+      'status': status,
+      'actionMessage': actionMessage,
     };
   }
 
@@ -62,6 +68,8 @@ class EmergencyRequestModel {
           : (int.tryParse(map['units']?.toString() ?? '') ?? 0),
       createdAt: parsedDate,
       resolved: map['resolved'] ?? false,
+      status: map['status'] ?? (map['resolved'] == true ? 'solved' : 'active'),
+      actionMessage: map['actionMessage'],
     );
   }
 
@@ -76,6 +84,8 @@ class EmergencyRequestModel {
     int? units,
     DateTime? createdAt,
     bool? resolved,
+    String? status,
+    String? actionMessage,
   }) {
     return EmergencyRequestModel(
       id: id ?? this.id,
@@ -88,6 +98,8 @@ class EmergencyRequestModel {
       units: units ?? this.units,
       createdAt: createdAt ?? this.createdAt,
       resolved: resolved ?? this.resolved,
+      status: status ?? this.status,
+      actionMessage: actionMessage ?? this.actionMessage,
     );
   }
 }

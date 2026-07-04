@@ -7,12 +7,43 @@ import 'package:blood_group/features/admin/presentation/complaints/screens/admin
 import 'package:blood_group/features/admin/presentation/notifications/screens/send_notification_screen.dart';
 import 'package:blood_group/features/admin/presentation/locations/screens/add_location_screen.dart';
 import 'package:blood_group/features/auth/presentation/login/screens/login_screen.dart';
+import 'package:blood_group/features/admin/presentation/users/screens/admin_user_list_screen.dart';
+import 'package:blood_group/features/admin/presentation/emergency_requests/screens/admin_emergency_requests_screen.dart';
 import '../bloc/admin_dashboard_bloc.dart';
 import '../bloc/admin_dashboard_event.dart';
 import '../bloc/admin_dashboard_state.dart';
 
-class AdminDashboardScreen extends StatelessWidget {
+class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
+
+  @override
+  State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
+}
+
+class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  final ScrollController _scrollController = ScrollController();
+  bool _isScrolled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    final bool scrolled = _scrollController.offset > 80;
+    if (scrolled != _isScrolled) {
+      setState(() {
+        _isScrolled = scrolled;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   Future<void> _handleLogout(BuildContext context) async {
     final confirmed = await showDialog<bool>(
@@ -22,13 +53,15 @@ class AdminDashboardScreen extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           "Logout",
-          style: AppTextStyles.cardTitleUnselected
-              .copyWith(color: AppColors.darkCrimson),
+          style: AppTextStyles.cardTitleUnselected.copyWith(
+            color: AppColors.darkCrimson,
+          ),
         ),
         content: Text(
           "Are you sure you want to log out of the admin panel?",
-          style: AppTextStyles.cardBodyUnselected
-              .copyWith(color: AppColors.textDark),
+          style: AppTextStyles.cardBodyUnselected.copyWith(
+            color: AppColors.textDark,
+          ),
         ),
         actions: [
           TextButton(
@@ -90,18 +123,16 @@ class AdminDashboardScreen extends StatelessWidget {
         builder: (context, state) {
           return Scaffold(
             backgroundColor: AppColors.creamBackground,
-            appBar: AppBar(
-              systemOverlayStyle: const SystemUiOverlayStyle(
+            body: AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle(
                 statusBarColor: Colors.transparent,
-                statusBarIconBrightness: Brightness.light,
-                statusBarBrightness: Brightness.dark,
+                statusBarIconBrightness:
+                    _isScrolled ? Brightness.dark : Brightness.light,
+                statusBarBrightness:
+                    _isScrolled ? Brightness.light : Brightness.dark,
               ),
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              toolbarHeight: 0,
-            ),
-            body: SafeArea(
-              top: false,
+              child: SafeArea(
+                top: false,
               child: RefreshIndicator(
                 onRefresh: () async {
                   context.read<AdminDashboardBloc>().add(FetchAdminStats());
@@ -109,6 +140,7 @@ class AdminDashboardScreen extends StatelessWidget {
                 color: AppColors.deepBloodRed,
                 backgroundColor: AppColors.creamCard,
                 child: SingleChildScrollView(
+                  controller: _scrollController,
                   physics: const AlwaysScrollableScrollPhysics(),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,22 +171,24 @@ class AdminDashboardScreen extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      "LifeFlow Admin",
+                                      "Let's do it Admin",
                                       style: AppTextStyles.cardTitleSelected
                                           .copyWith(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w400,
-                                        color: Colors.white.withOpacity(0.8),
-                                      ),
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w400,
+                                            color: Colors.white.withOpacity(
+                                              0.8,
+                                            ),
+                                          ),
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
                                       "Hi Admin!",
                                       style: AppTextStyles.cardTitleSelected
                                           .copyWith(
-                                        fontSize: 28,
-                                        fontWeight: FontWeight.bold,
-                                      ),
+                                            fontSize: 28,
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                     ),
                                   ],
                                 ),
@@ -187,14 +221,15 @@ class AdminDashboardScreen extends StatelessWidget {
                           children: [
                             Text(
                               "Overview Stats",
-                              style: AppTextStyles.screenTitle
-                                  .copyWith(fontSize: 18),
+                              style: AppTextStyles.screenTitle.copyWith(
+                                fontSize: 18,
+                              ),
                             ),
                             IconButton(
                               onPressed: () {
-                                context
-                                    .read<AdminDashboardBloc>()
-                                    .add(FetchAdminStats());
+                                context.read<AdminDashboardBloc>().add(
+                                  FetchAdminStats(),
+                                );
                               },
                               icon: const Icon(
                                 Icons.sync_rounded,
@@ -217,29 +252,64 @@ class AdminDashboardScreen extends StatelessWidget {
                               spacing: 16,
                               runSpacing: 16,
                               children: [
-                                _buildStatCard(
-                                  title: "Total Users",
-                                  value: state.stats?['registered_users'],
-                                  icon: Icons.people_alt_rounded,
-                                  color: Colors.blueAccent,
-                                  width: itemWidth,
-                                  isLoading: state.isLoadingStats,
+                                GestureDetector(
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const AdminUserListScreen(),
+                                      ),
+                                    );
+                                  },
+                                  child: _buildStatCard(
+                                    title: "Total Users",
+                                    value: state.stats?['registered_users'],
+                                    icon: Icons.people_alt_rounded,
+                                    color: Colors.blueAccent,
+                                    width: itemWidth,
+                                    isLoading: state.isLoadingStats,
+                                  ),
                                 ),
-                                _buildStatCard(
-                                  title: "Total Donors",
-                                  value: state.stats?['donors'],
-                                  icon: Icons.water_drop_rounded,
-                                  color: AppColors.deepBloodRed,
-                                  width: itemWidth,
-                                  isLoading: state.isLoadingStats,
+                                GestureDetector(
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const AdminUserListScreen(
+                                              onlyDonors: true,
+                                            ),
+                                      ),
+                                    );
+                                  },
+                                  child: _buildStatCard(
+                                    title: "Total Donors",
+                                    value: state.stats?['donors'],
+                                    icon: Icons.water_drop_rounded,
+                                    color: AppColors.deepBloodRed,
+                                    width: itemWidth,
+                                    isLoading: state.isLoadingStats,
+                                  ),
                                 ),
-                                _buildStatCard(
-                                  title: "Complaints",
-                                  value: state.stats?['complaints'],
-                                  icon: Icons.report_problem_rounded,
-                                  color: Colors.amber[700]!,
-                                  width: constraints.maxWidth,
-                                  isLoading: state.isLoadingStats,
+                                GestureDetector(
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const AdminComplaintsScreen(),
+                                      ),
+                                    );
+                                  },
+                                  child: _buildStatCard(
+                                    title: "Complaints",
+                                    value: state.stats?['complaints'],
+                                    icon: Icons.report_problem_rounded,
+                                    color: Colors.amber[700]!,
+                                    width: constraints.maxWidth,
+                                    isLoading: state.isLoadingStats,
+                                  ),
                                 ),
                               ],
                             );
@@ -253,8 +323,9 @@ class AdminDashboardScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 24.0),
                         child: Text(
                           "Quick Controls",
-                          style:
-                              AppTextStyles.screenTitle.copyWith(fontSize: 18),
+                          style: AppTextStyles.screenTitle.copyWith(
+                            fontSize: 18,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -265,9 +336,25 @@ class AdminDashboardScreen extends StatelessWidget {
                         child: Column(
                           children: [
                             _buildControlCard(
-                              title: "Complaints Management",
+                              title: "Emergency Requests",
                               subtitle:
-                                  "View and resolve reported user issues",
+                                  "Monitor and resolve emergency blood alerts",
+                              icon: Icons.campaign_rounded,
+                              color: AppColors.deepBloodRed,
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const AdminEmergencyRequestsScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            _buildControlCard(
+                              title: "Complaints Management",
+                              subtitle: "View and resolve reported user issues",
                               icon: Icons.security_rounded,
                               color: AppColors.deepBloodRed,
                               onTap: () {
@@ -323,7 +410,8 @@ class AdminDashboardScreen extends StatelessWidget {
                 ),
               ),
             ),
-          );
+          ),
+        );
         },
       ),
     );
@@ -375,8 +463,7 @@ class AdminDashboardScreen extends StatelessWidget {
                   height: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    valueColor:
-                        AlwaysStoppedAnimation(AppColors.deepBloodRed),
+                    valueColor: AlwaysStoppedAnimation(AppColors.deepBloodRed),
                   ),
                 )
               : Text(

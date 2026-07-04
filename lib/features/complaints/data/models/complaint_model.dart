@@ -6,6 +6,9 @@ class ComplaintModel {
   final DateTime createdAt;
   final Map<String, dynamic> donorDetails;
   final Map<String, dynamic> reporterDetails;
+  final bool resolved;
+  final String status; // 'active', 'solved', 'removed'
+  final String? actionMessage;
 
   ComplaintModel({
     required this.id,
@@ -15,6 +18,9 @@ class ComplaintModel {
     required this.createdAt,
     required this.donorDetails,
     this.reporterDetails = const {},
+    this.resolved = false,
+    this.status = 'active',
+    this.actionMessage,
   });
 
   Map<String, dynamic> toMap() {
@@ -26,6 +32,9 @@ class ComplaintModel {
       'createdAt': createdAt.toIso8601String(),
       'donorDetails': donorDetails,
       'reporterDetails': reporterDetails,
+      'resolved': resolved,
+      'status': status,
+      'actionMessage': actionMessage,
     };
   }
 
@@ -40,6 +49,9 @@ class ComplaintModel {
           : DateTime.now(),
       donorDetails: map['donorDetails'] ?? {},
       reporterDetails: map['reporterDetails'] ?? {},
+      resolved: map['resolved'] ?? false,
+      status: map['status'] ?? 'active',
+      actionMessage: map['actionMessage'],
     );
   }
 }

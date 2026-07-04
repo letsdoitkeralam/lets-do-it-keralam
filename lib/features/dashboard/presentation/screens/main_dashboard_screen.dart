@@ -16,6 +16,11 @@ import '../../../receiver_dashboard/presentation/widgets/receiver_home_tab.dart'
 import '../bloc/dashboard_bloc.dart';
 import '../bloc/dashboard_event.dart';
 import '../bloc/dashboard_state.dart';
+import '../../../warning/presentation/bloc/warning_bloc.dart';
+import '../../../warning/presentation/bloc/warning_event.dart';
+import '../../../warning/presentation/bloc/warning_state.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../../../auth/presentation/login/screens/login_screen.dart';
 
 class MainDashboardScreen extends StatefulWidget {
   final DonorModel? donor;
@@ -27,6 +32,8 @@ class MainDashboardScreen extends StatefulWidget {
 }
 
 class _MainDashboardScreenState extends State<MainDashboardScreen> {
+  bool _dialogShowing = false;
+  bool _removalDialogShowing = false;
   @override
   void initState() {
     super.initState();
@@ -38,23 +45,148 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) =>
-          DashboardBloc()..add(LoadDashboard(initialDonor: widget.donor)),
-      child: BlocConsumer<DashboardBloc, DashboardState>(
-        listener: (context, state) {
-          if (state.errorMessage != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.errorMessage!),
-                backgroundColor: AppColors.deepBloodRed,
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-            context.read<DashboardBloc>().add(ClearDashboardError());
-          }
-        },
-        builder: (context, state) {
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<DashboardBloc>(
+          create: (context) =>
+              DashboardBloc()..add(LoadDashboard(initialDonor: widget.donor)),
+        ),
+        BlocProvider<WarningBloc>(
+          create: (context) => WarningBloc(),
+        ),
+      ],
+      child: MultiBlocListener(
+        listeners: [
+          BlocListener<DashboardBloc, DashboardState>(
+            listener: (context, state) {
+              if (state.errorMessage != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(state.errorMessage!),
+                    backgroundColor: AppColors.deepBloodRed,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+                context.read<DashboardBloc>().add(ClearDashboardError());
+              }
+            },
+          ),
+          BlocListener<WarningBloc, WarningState>(
+            listener: (context, state) {
+              if (state.isShowingRemovalDialog && state.removalMessage != null && !_removalDialogShowing) {
+                _removalDialogShowing = true;
+                showDialog(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (dialogCtx) {
+                    return AlertDialog(
+                      backgroundColor: AppColors.creamCard,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      title: Row(
+                        children: [
+                          const Icon(Icons.report_gmailerrorred_rounded, color: AppColors.deepBloodRed, size: 28),
+                          const SizedBox(width: 8),
+                          Text(
+                            "Account Removed",
+                            style: AppTextStyles.cardTitleUnselected.copyWith(
+                              color: AppColors.darkCrimson,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      content: Text(
+                        state.removalMessage!,
+                        style: AppTextStyles.cardBodyUnselected.copyWith(
+                          color: AppColors.textDark,
+                          fontSize: 15,
+                        ),
+                      ),
+                      actions: [
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.deepBloodRed,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: () async {
+                            _removalDialogShowing = false;
+                            Navigator.pop(dialogCtx);
+                            await FirebaseAuth.instance.signOut();
+                            if (context.mounted) {
+                              Navigator.of(context).pushAndRemoveUntil(
+                                MaterialPageRoute(
+                                  builder: (_) => const LoginScreen(),
+                                ),
+                                (route) => false,
+                              );
+                            }
+                          },
+                          child: const Text("CLOSE"),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              }
+
+              if (state.isShowingDialog && state.warningMessage != null && !_dialogShowing) {
+                _dialogShowing = true;
+                showDialog(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (dialogCtx) {
+                    return AlertDialog(
+                      backgroundColor: AppColors.creamCard,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      title: Row(
+                        children: [
+                          const Icon(Icons.warning_amber_rounded, color: AppColors.deepBloodRed, size: 28),
+                          const SizedBox(width: 8),
+                          Text(
+                            "Important Warning",
+                            style: AppTextStyles.cardTitleUnselected.copyWith(
+                              color: AppColors.darkCrimson,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      content: Text(
+                        state.warningMessage!,
+                        style: AppTextStyles.cardBodyUnselected.copyWith(
+                          color: AppColors.textDark,
+                          fontSize: 15,
+                        ),
+                      ),
+                      actions: [
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.deepBloodRed,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: () {
+                            _dialogShowing = false;
+                            Navigator.pop(dialogCtx);
+                            context.read<WarningBloc>().add(DismissWarning());
+                          },
+                          child: const Text("CLOSE"),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              }
+            },
+          ),
+        ],
+        child: BlocBuilder<DashboardBloc, DashboardState>(
+          builder: (context, state) {
           final bool isHomeLoading = state.currentDonor == null || state.isLoading;
 
           final loadingAppBar = AppBar(
@@ -177,6 +309,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
           );
         },
       ),
-    );
-  }
+    ),
+  );
+}
 }

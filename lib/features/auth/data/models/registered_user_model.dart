@@ -14,6 +14,9 @@ class RegisteredUserModel {
   final bool isDonor;
   final String registeredDonorId;
   final String fcmToken;
+  final String? warningMessage;
+  final String? status;
+  final String? removalReason;
 
   const RegisteredUserModel({
     required this.uid,
@@ -23,6 +26,9 @@ class RegisteredUserModel {
     this.isDonor = false,
     this.registeredDonorId = '',
     this.fcmToken = '',
+    this.warningMessage,
+    this.status,
+    this.removalReason,
   });
 
   Map<String, dynamic> toMap() {
@@ -34,6 +40,9 @@ class RegisteredUserModel {
       'isDonor': isDonor,
       'registeredDonorId': registeredDonorId,
       'fcmToken': fcmToken,
+      'warningMessage': warningMessage,
+      'status': status,
+      'removalReason': removalReason,
     };
   }
 
@@ -46,6 +55,9 @@ class RegisteredUserModel {
       isDonor: map['isDonor'] ?? false,
       registeredDonorId: map['registeredDonorId'] ?? '',
       fcmToken: map['fcmToken'] ?? '',
+      warningMessage: map['warningMessage'],
+      status: map['status'],
+      removalReason: map['removalReason'],
     );
   }
 }

@@ -7,6 +7,7 @@ import 'package:blood_group/features/admin/data/services/admin_service.dart';
 import '../bloc/send_notification_bloc.dart';
 import '../bloc/send_notification_event.dart';
 import '../bloc/send_notification_state.dart';
+import '../widgets/broadcast_history_shimmer.dart';
 
 class SendNotificationScreen extends StatefulWidget {
   const SendNotificationScreen({super.key});
@@ -20,6 +21,15 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _bodyController = TextEditingController();
+  int _visibleCount = 10;
+  late Stream<List<Map<String, dynamic>>> _broadcastStream;
+  bool _isLoadingMore = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _broadcastStream = _adminService.getBroadcastNotificationsStream();
+  }
 
   @override
   void dispose() {
@@ -286,24 +296,14 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
 
                             // Stream of Broadcast History
                             StreamBuilder<List<Map<String, dynamic>>>(
-                              stream: _adminService
-                                  .getBroadcastNotificationsStream(),
+                              stream: _broadcastStream,
                               builder: (context, snapshot) {
                                 if (snapshot.connectionState ==
                                     ConnectionState.waiting) {
-                                  return const Center(
-                                    child: Padding(
-                                      padding: EdgeInsets.all(16.0),
-                                      child: CircularProgressIndicator(
-                                        valueColor: AlwaysStoppedAnimation(
-                                          AppColors.deepBloodRed,
-                                        ),
-                                      ),
-                                    ),
-                                  );
+                                  return const BroadcastHistoryShimmer();
                                 }
                                 final list = snapshot.data ?? [];
-                                if (list.isEmpty) {
+                                if (list.isEmpty && !(state.isSending && state.pendingTitle != null)) {
                                   return Center(
                                     child: Padding(
                                       padding: const EdgeInsets.all(24.0),
@@ -315,78 +315,197 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
                                   );
                                 }
 
-                                return ListView.separated(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  itemCount: list.length,
-                                  separatorBuilder: (context, index) =>
-                                      const SizedBox(height: 12),
-                                  itemBuilder: (context, index) {
-                                    final item = list[index];
-                                    final title = item['title'] ?? 'No Title';
-                                    final body = item['body'] ?? '';
-                                    final dateVal = item['createdAt'] != null
-                                        ? DateTime.tryParse(
-                                            item['createdAt'].toString(),
-                                          )
-                                        : null;
-                                    final dateStr = dateVal != null
-                                        ? "${dateVal.day.toString().padLeft(2, '0')}/${dateVal.month.toString().padLeft(2, '0')}/${dateVal.year}"
-                                        : '';
+                                final pagedList = list.take(_visibleCount).toList();
 
-                                    return Container(
-                                      padding: const EdgeInsets.all(16),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.creamCard,
-                                        borderRadius: BorderRadius.circular(16),
-                                        border: Border.all(
-                                          color: AppColors.creamAccent,
-                                          width: 1.5,
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (state.isSending && state.pendingTitle != null) ...[
+                                      Container(
+                                        padding: const EdgeInsets.all(16),
+                                        decoration: BoxDecoration(
+                                          color: Colors.amber[50],
+                                          borderRadius: BorderRadius.circular(16),
+                                          border: Border.all(
+                                            color: Colors.amber[400]!,
+                                            width: 1.5,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              children: [
+                                                Expanded(
+                                                  child: Row(
+                                                    children: [
+                                                      Expanded(
+                                                        child: Text(
+                                                          state.pendingTitle!,
+                                                          style: AppTextStyles.cardTitleUnselected.copyWith(
+                                                            fontSize: 14,
+                                                            fontWeight: FontWeight.bold,
+                                                          ),
+                                                          overflow: TextOverflow.ellipsis,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      const SizedBox(
+                                                        width: 12,
+                                                        height: 12,
+                                                        child: CircularProgressIndicator(
+                                                          strokeWidth: 2,
+                                                          valueColor: AlwaysStoppedAnimation(Colors.amber),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Text(
+                                                  "Sending...",
+                                                  style: AppTextStyles.cardBodyUnselected.copyWith(
+                                                    fontSize: 11,
+                                                    color: Colors.amber[850] ?? Colors.amber[900],
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              state.pendingBody ?? '',
+                                              style: AppTextStyles.cardBodyUnselected.copyWith(
+                                                color: AppColors.textMedium,
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  title,
-                                                  style: AppTextStyles
-                                                      .cardTitleUnselected
-                                                      .copyWith(fontSize: 14),
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
+                                      const SizedBox(height: 12),
+                                    ],
+                                    ListView.separated(
+                                      shrinkWrap: true,
+                                      physics: const NeverScrollableScrollPhysics(),
+                                      itemCount: pagedList.length +
+                                          (list.length > _visibleCount || _isLoadingMore ? 1 : 0),
+                                      separatorBuilder: (context, index) =>
+                                          const SizedBox(height: 12),
+                                      itemBuilder: (context, index) {
+                                        if (index == pagedList.length) {
+                                          if (_isLoadingMore) {
+                                            return const Padding(
+                                              padding: EdgeInsets.symmetric(vertical: 8.0),
+                                              child: BroadcastHistoryShimmer(itemCount: 1),
+                                            );
+                                          }
+                                          // See More pagination button
+                                          return Padding(
+                                            padding: const EdgeInsets.symmetric(vertical: 12.0),
+                                            child: Center(
+                                              child: TextButton.icon(
+                                                onPressed: _isLoadingMore
+                                                    ? null
+                                                    : () async {
+                                                        setState(() {
+                                                          _isLoadingMore = true;
+                                                        });
+                                                        await Future.delayed(
+                                                          const Duration(milliseconds: 650),
+                                                        );
+                                                        if (mounted) {
+                                                          setState(() {
+                                                            _visibleCount += 20;
+                                                            _isLoadingMore = false;
+                                                          });
+                                                        }
+                                                      },
+                                                icon: const Icon(
+                                                  Icons.expand_more_rounded,
+                                                  color: AppColors.deepBloodRed,
+                                                ),
+                                                label: Text(
+                                                  "See More",
+                                                  style: AppTextStyles.cardBodyUnselected.copyWith(
+                                                    color: AppColors.deepBloodRed,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 14,
+                                                  ),
                                                 ),
                                               ),
+                                            ),
+                                          );
+                                        }
+
+                                        final item = pagedList[index];
+                                        final title = item['title'] ?? 'No Title';
+                                        final body = item['body'] ?? '';
+                                        final dateVal = item['createdAt'] != null
+                                            ? DateTime.tryParse(
+                                                item['createdAt'].toString(),
+                                              )
+                                            : null;
+                                        final dateStr = dateVal != null
+                                            ? "${dateVal.day.toString().padLeft(2, '0')}/${dateVal.month.toString().padLeft(2, '0')}/${dateVal.year}"
+                                            : '';
+
+                                        return Container(
+                                          padding: const EdgeInsets.all(16),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.creamCard,
+                                            borderRadius: BorderRadius.circular(16),
+                                            border: Border.all(
+                                              color: AppColors.creamAccent,
+                                              width: 1.5,
+                                            ),
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.spaceBetween,
+                                                children: [
+                                                  Expanded(
+                                                    child: Text(
+                                                      title,
+                                                      style: AppTextStyles
+                                                          .cardTitleUnselected
+                                                          .copyWith(fontSize: 14),
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    dateStr,
+                                                    style: AppTextStyles
+                                                        .cardBodyUnselected
+                                                        .copyWith(
+                                                      fontSize: 11,
+                                                      color: AppColors.textLight,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 6),
                                               Text(
-                                                dateStr,
+                                                body,
                                                 style: AppTextStyles
                                                     .cardBodyUnselected
                                                     .copyWith(
-                                                  fontSize: 11,
-                                                  color: AppColors.textLight,
+                                                  color: AppColors.textMedium,
+                                                  fontSize: 13,
                                                 ),
                                               ),
                                             ],
                                           ),
-                                          const SizedBox(height: 6),
-                                          Text(
-                                            body,
-                                            style: AppTextStyles
-                                                .cardBodyUnselected
-                                                .copyWith(
-                                              color: AppColors.textMedium,
-                                              fontSize: 13,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
+                                        );
+                                      },
+                                    ),
+                                  ],
                                 );
                               },
                             ),
