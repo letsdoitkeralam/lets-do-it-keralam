@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:blood_group/core/constants/colors.dart';
 import 'package:blood_group/core/constants/text_styles.dart';
 import 'package:blood_group/features/admin/data/services/admin_service.dart';
+import '../bloc/send_notification_bloc.dart';
+import '../bloc/send_notification_event.dart';
+import '../bloc/send_notification_state.dart';
 
 class SendNotificationScreen extends StatefulWidget {
   const SendNotificationScreen({super.key});
@@ -16,7 +20,6 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _bodyController = TextEditingController();
-  bool _isSending = false;
 
   @override
   void dispose() {
@@ -25,54 +28,23 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
     super.dispose();
   }
 
-  Future<void> _sendNotification() async {
+  void _sendNotification(BuildContext context) {
     if (!_formKey.currentState!.validate()) return;
-
-    setState(() {
-      _isSending = true;
-    });
-
-    try {
-      await _adminService.sendBroadcastNotification(
-        _titleController.text.trim(),
-        _bodyController.text.trim(),
-      );
-
-      if (mounted) {
-        _titleController.clear();
-        _bodyController.clear();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text("Broadcast notification sent successfully!"),
-            backgroundColor: const Color(0xFF10B981),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    context.read<SendNotificationBloc>().add(
+          SubmitBroadcastNotification(
+            title: _titleController.text.trim(),
+            body: _bodyController.text.trim(),
           ),
         );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Failed to send: $e"),
-            backgroundColor: AppColors.deepBloodRed,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSending = false;
-        });
-      }
-    }
   }
 
   InputDecoration _buildInputDecoration(String hint, IconData prefixIcon) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: AppTextStyles.cardBodyUnselected.copyWith(color: AppColors.textLight, fontSize: 14),
+      hintStyle: AppTextStyles.cardBodyUnselected.copyWith(
+        color: AppColors.textLight,
+        fontSize: 14,
+      ),
       prefixIcon: Icon(prefixIcon, color: AppColors.textMedium),
       filled: true,
       fillColor: Colors.white,
@@ -98,247 +70,336 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.creamBackground,
-      appBar: AppBar(
-        systemOverlayStyle: const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
-        ),
-        backgroundColor: AppColors.creamBackground,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.darkCrimson),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          "Send Notification",
-          style: AppTextStyles.screenTitle.copyWith(fontSize: 20),
-        ),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.all(24.0),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "Compose Broadcast Announcement",
-                        style: AppTextStyles.screenTitle.copyWith(fontSize: 18),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        "This will send a notification banner/announcement to all users across the app.",
-                        style: AppTextStyles.screenSubtitle,
-                      ),
-                      const SizedBox(height: 24),
-
-                      // Title Field
-                      Text(
-                        "Announcement Title",
-                        style: AppTextStyles.cardBodyUnselected.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _titleController,
-                        style: AppTextStyles.cardTitleUnselected.copyWith(fontSize: 15),
-                        decoration: _buildInputDecoration(
-                          "e.g. Critical Blood Needed / App Update",
-                          Icons.title_rounded,
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return "Title is required";
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Body Field
-                      Text(
-                        "Message Body",
-                        style: AppTextStyles.cardBodyUnselected.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _bodyController,
-                        maxLines: 4,
-                        style: AppTextStyles.cardBodyUnselected.copyWith(fontSize: 14, color: AppColors.textDark),
-                        decoration: _buildInputDecoration(
-                          "Write details of the broadcast announcement here...",
-                          Icons.message_outlined,
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return "Message body is required";
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 32),
-
-                      // Send Button
-                      SizedBox(
-                        width: double.infinity,
-                        height: 56,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.deepBloodRed,
-                            foregroundColor: AppColors.creamBackground,
-                            elevation: 4,
-                            shadowColor: AppColors.deepBloodRed.withOpacity(0.3),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          ),
-                          onPressed: _isSending ? null : _sendNotification,
-                          child: _isSending
-                              ? const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    valueColor: AlwaysStoppedAnimation(Colors.white),
-                                  ),
-                                )
-                              : Text(
-                                  "BROADCAST ANNOUNCEMENT",
-                                  style: AppTextStyles.primaryButtonText.copyWith(
-                                    fontSize: 14,
-                                    letterSpacing: 0.8,
-                                  ),
-                                ),
-                        ),
-                      ),
-                      const SizedBox(height: 36),
-
-                      // Divider & Sent History Title
-                      Row(
-                        children: [
-                          const Expanded(child: Divider(color: AppColors.creamAccent, thickness: 1.5)),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Text(
-                              "Broadcast History",
-                              style: AppTextStyles.cardBodyUnselected.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textMedium,
-                              ),
-                            ),
-                          ),
-                          const Expanded(child: Divider(color: AppColors.creamAccent, thickness: 1.5)),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Stream of Broadcast History
-                      StreamBuilder<List<Map<String, dynamic>>>(
-                        stream: _adminService.getBroadcastNotificationsStream(),
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState == ConnectionState.waiting) {
-                            return const Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(16.0),
-                                child: CircularProgressIndicator(
-                                  valueColor: AlwaysStoppedAnimation(AppColors.deepBloodRed),
-                                ),
-                              ),
-                            );
-                          }
-                          final list = snapshot.data ?? [];
-                          if (list.isEmpty) {
-                            return Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(24.0),
-                                child: Text(
-                                  "No broadcast announcements sent yet.",
-                                  style: AppTextStyles.cardBodyUnselected,
-                                ),
-                              ),
-                            );
-                          }
-
-                          return ListView.separated(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: list.length,
-                            separatorBuilder: (context, index) => const SizedBox(height: 12),
-                            itemBuilder: (context, index) {
-                              final item = list[index];
-                              final title = item['title'] ?? 'No Title';
-                              final body = item['body'] ?? '';
-                              final dateVal = item['createdAt'] != null
-                                  ? DateTime.tryParse(item['createdAt'].toString())
-                                  : null;
-                              final dateStr = dateVal != null
-                                  ? "${dateVal.day.toString().padLeft(2, '0')}/${dateVal.month.toString().padLeft(2, '0')}/${dateVal.year}"
-                                  : '';
-
-                              return Container(
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: AppColors.creamCard,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: AppColors.creamAccent, width: 1.5),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            title,
-                                            style: AppTextStyles.cardTitleUnselected.copyWith(fontSize: 14),
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                        Text(
-                                          dateStr,
-                                          style: AppTextStyles.cardBodyUnselected.copyWith(
-                                            fontSize: 11,
-                                            color: AppColors.textLight,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      body,
-                                      style: AppTextStyles.cardBodyUnselected.copyWith(
-                                        color: AppColors.textMedium,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          );
-                        },
-                      ),
-                    ],
-                  ),
+    return BlocProvider(
+      create: (context) => SendNotificationBloc(),
+      child: BlocConsumer<SendNotificationBloc, SendNotificationState>(
+        listener: (context, state) {
+          if (state.isSuccess) {
+            _titleController.clear();
+            _bodyController.clear();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content:
+                    const Text("Broadcast notification sent successfully!"),
+                backgroundColor: const Color(0xFF10B981),
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
+            );
+            context.read<SendNotificationBloc>().add(
+                  ClearSendNotificationStatus(),
+                );
+          }
+          if (state.errorMessage != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text("Failed to send: ${state.errorMessage}"),
+                backgroundColor: AppColors.deepBloodRed,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+            context.read<SendNotificationBloc>().add(
+                  ClearSendNotificationStatus(),
+                );
+          }
+        },
+        builder: (context, state) {
+          return Scaffold(
+            backgroundColor: AppColors.creamBackground,
+            appBar: AppBar(
+              systemOverlayStyle: const SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: Brightness.dark,
+                statusBarBrightness: Brightness.light,
+              ),
+              backgroundColor: AppColors.creamBackground,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              leading: IconButton(
+                icon: const Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  color: AppColors.darkCrimson,
+                ),
+                onPressed: () => Navigator.pop(context),
+              ),
+              title: Text(
+                "Send Notification",
+                style: AppTextStyles.screenTitle.copyWith(fontSize: 20),
+              ),
+              centerTitle: true,
             ),
-          ],
-        ),
+            body: SafeArea(
+              child: Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.all(24.0),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Compose Broadcast Announcement",
+                              style: AppTextStyles.screenTitle.copyWith(
+                                fontSize: 18,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              "This will send a notification banner/announcement to all users across the app.",
+                              style: AppTextStyles.screenSubtitle,
+                            ),
+                            const SizedBox(height: 24),
+
+                            // Title Field
+                            Text(
+                              "Announcement Title",
+                              style: AppTextStyles.cardBodyUnselected.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textDark,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _titleController,
+                              style: AppTextStyles.cardTitleUnselected.copyWith(
+                                fontSize: 15,
+                              ),
+                              decoration: _buildInputDecoration(
+                                "e.g. Critical Blood Needed / App Update",
+                                Icons.title_rounded,
+                              ),
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return "Title is required";
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 20),
+
+                            // Body Field
+                            Text(
+                              "Message Body",
+                              style: AppTextStyles.cardBodyUnselected.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textDark,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _bodyController,
+                              maxLines: 4,
+                              style: AppTextStyles.cardBodyUnselected.copyWith(
+                                fontSize: 14,
+                                color: AppColors.textDark,
+                              ),
+                              decoration: _buildInputDecoration(
+                                "Write details of the broadcast announcement here...",
+                                Icons.message_outlined,
+                              ),
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return "Message body is required";
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 32),
+
+                            // Send Button
+                            SizedBox(
+                              width: double.infinity,
+                              height: 56,
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.deepBloodRed,
+                                  foregroundColor: AppColors.creamBackground,
+                                  elevation: 4,
+                                  shadowColor: AppColors.deepBloodRed
+                                      .withOpacity(0.3),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                ),
+                                onPressed: state.isSending
+                                    ? null
+                                    : () => _sendNotification(context),
+                                child: state.isSending
+                                    ? const SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          valueColor: AlwaysStoppedAnimation(
+                                            Colors.white,
+                                          ),
+                                        ),
+                                      )
+                                    : Text(
+                                        "BROADCAST ANNOUNCEMENT",
+                                        style: AppTextStyles.primaryButtonText
+                                            .copyWith(
+                                          fontSize: 14,
+                                          letterSpacing: 0.8,
+                                        ),
+                                      ),
+                                ),
+                            ),
+                            const SizedBox(height: 36),
+
+                            // Divider & Sent History Title
+                            Row(
+                              children: [
+                                const Expanded(
+                                  child: Divider(
+                                    color: AppColors.creamAccent,
+                                    thickness: 1.5,
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  child: Text(
+                                    "Broadcast History",
+                                    style: AppTextStyles.cardBodyUnselected
+                                        .copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.textMedium,
+                                    ),
+                                  ),
+                                ),
+                                const Expanded(
+                                  child: Divider(
+                                    color: AppColors.creamAccent,
+                                    thickness: 1.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Stream of Broadcast History
+                            StreamBuilder<List<Map<String, dynamic>>>(
+                              stream: _adminService
+                                  .getBroadcastNotificationsStream(),
+                              builder: (context, snapshot) {
+                                if (snapshot.connectionState ==
+                                    ConnectionState.waiting) {
+                                  return const Center(
+                                    child: Padding(
+                                      padding: EdgeInsets.all(16.0),
+                                      child: CircularProgressIndicator(
+                                        valueColor: AlwaysStoppedAnimation(
+                                          AppColors.deepBloodRed,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }
+                                final list = snapshot.data ?? [];
+                                if (list.isEmpty) {
+                                  return Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(24.0),
+                                      child: Text(
+                                        "No broadcast announcements sent yet.",
+                                        style: AppTextStyles.cardBodyUnselected,
+                                      ),
+                                    ),
+                                  );
+                                }
+
+                                return ListView.separated(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: list.length,
+                                  separatorBuilder: (context, index) =>
+                                      const SizedBox(height: 12),
+                                  itemBuilder: (context, index) {
+                                    final item = list[index];
+                                    final title = item['title'] ?? 'No Title';
+                                    final body = item['body'] ?? '';
+                                    final dateVal = item['createdAt'] != null
+                                        ? DateTime.tryParse(
+                                            item['createdAt'].toString(),
+                                          )
+                                        : null;
+                                    final dateStr = dateVal != null
+                                        ? "${dateVal.day.toString().padLeft(2, '0')}/${dateVal.month.toString().padLeft(2, '0')}/${dateVal.year}"
+                                        : '';
+
+                                    return Container(
+                                      padding: const EdgeInsets.all(16),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.creamCard,
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: AppColors.creamAccent,
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  title,
+                                                  style: AppTextStyles
+                                                      .cardTitleUnselected
+                                                      .copyWith(fontSize: 14),
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                              Text(
+                                                dateStr,
+                                                style: AppTextStyles
+                                                    .cardBodyUnselected
+                                                    .copyWith(
+                                                  fontSize: 11,
+                                                  color: AppColors.textLight,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            body,
+                                            style: AppTextStyles
+                                                .cardBodyUnselected
+                                                .copyWith(
+                                              color: AppColors.textMedium,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

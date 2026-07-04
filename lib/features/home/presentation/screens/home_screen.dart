@@ -1,6 +1,6 @@
 // ignore_for_file: deprecated_member_use
 
-import 'package:blood_group/features/dashboard/presentation/screens/notifications_screen.dart';
+import 'package:blood_group/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:blood_group/features/dashboard/presentation/screens/profile_edit_screen.dart';
 import 'package:blood_group/features/dashboard/presentation/widgets/availability_switch_card.dart';
 import 'package:blood_group/features/dashboard/presentation/widgets/lifeflow_logo.dart';

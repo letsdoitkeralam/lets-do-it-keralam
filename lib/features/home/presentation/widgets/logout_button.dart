@@ -22,6 +22,55 @@ class LogoutButton extends StatelessWidget {
           ),
         ),
         onPressed: () async {
+          // Show confirmation dialog first
+          final confirmed = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: const Row(
+                children: [
+                  Icon(Icons.logout_rounded, color: AppColors.deepBloodRed),
+                  SizedBox(width: 10),
+                  Text('Logout'),
+                ],
+              ),
+              content: const Text(
+                'Are you sure you want to logout?',
+                style: TextStyle(fontSize: 15),
+              ),
+              actionsPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              actions: [
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.deepBloodRed,
+                    side: const BorderSide(color: AppColors.deepBloodRed),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.deepBloodRed,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  child: const Text('Yes, Logout'),
+                ),
+              ],
+            ),
+          );
+
+          if (confirmed != true) return;
+
           try {
             await FirebaseAuthService().signOut();
             if (!context.mounted) return;

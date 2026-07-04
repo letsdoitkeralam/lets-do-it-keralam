@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../complaints/data/models/complaint_model.dart';
 
@@ -142,12 +143,40 @@ class AdminService {
   }
 
   /// Stream of sent notifications.
+  /// Each document now includes 'docId' and 'isRead' fields.
   Stream<List<Map<String, dynamic>>> getBroadcastNotificationsStream() {
     return FirebaseFirestore.instance
         .collection('broadcast_notifications')
         .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snapshot) => snapshot.docs.map((doc) => doc.data()).toList());
+        .map((snapshot) => snapshot.docs.map((doc) {
+              final data = doc.data();
+              data['docId'] = doc.id;
+              // Ensure isRead field exists; defaults to false if missing
+              data['isRead'] = data['isRead'] ?? false;
+              return data;
+            }).toList());
+  }
+
+  /// Mark a single notification as read by updating 'isRead' field directly
+  /// on the broadcast_notifications document.
+  Future<void> markNotificationRead(String docId) async {
+    await FirebaseFirestore.instance
+        .collection('broadcast_notifications')
+        .doc(docId)
+        .update({'isRead': true});
+  }
+
+  /// Mark all notifications as read by batch-updating 'isRead' on each doc.
+  Future<void> markAllNotificationsRead(List<String> docIds) async {
+    final batch = FirebaseFirestore.instance.batch();
+    for (final id in docIds) {
+      final ref = FirebaseFirestore.instance
+          .collection('broadcast_notifications')
+          .doc(id);
+      batch.update(ref, {'isRead': true});
+    }
+    await batch.commit();
   }
 
   /// Add a custom location to Firestore and sync the cache.
