@@ -2,6 +2,7 @@ import 'package:blood_group/features/auth/data/models/registered_user_model.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../complaints/data/models/complaint_model.dart';
+import '../../../notifications/data/services/onesignal_service.dart';
 
 class AdminService {
   AdminService._();
@@ -153,6 +154,12 @@ class AdminService {
           'body': body.trim(),
           'createdAt': DateTime.now().toIso8601String(),
         });
+
+    // Send broadcast notification via OneSignal
+    await OneSignalService().sendBroadcastNotification(
+      title: title,
+      body: body,
+    );
   }
 
   /// Stream of sent notifications.
@@ -287,6 +294,15 @@ class AdminService {
     });
 
     await batch.commit();
+
+    // Send targeted warning notification via OneSignal
+    try {
+      await OneSignalService().sendTargetedNotification(
+        targetUserId: userId,
+        title: "Important Warning",
+        body: message,
+      );
+    } catch (_) {}
   }
 
   /// Mark a complaint as resolved/solved directly.
@@ -323,6 +339,15 @@ class AdminService {
     });
 
     await batch.commit();
+
+    // Send targeted warning notification via OneSignal
+    try {
+      await OneSignalService().sendTargetedNotification(
+        targetUserId: userId,
+        title: "Important Warning",
+        body: message,
+      );
+    } catch (_) {}
   }
 
   /// Removes a user from both registered_users and donors collections,
@@ -367,5 +392,14 @@ class AdminService {
     }
 
     await batch.commit();
+
+    // Send targeted removal notification via OneSignal
+    try {
+      await OneSignalService().sendTargetedNotification(
+        targetUserId: userId,
+        title: "Account Removed",
+        body: reason,
+      );
+    } catch (_) {}
   }
 }

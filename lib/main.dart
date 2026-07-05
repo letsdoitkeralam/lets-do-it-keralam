@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'core/constants/colors.dart';
 import 'core/network/network_observer.dart';
 import 'core/services/location_service.dart';
+import 'features/notifications/data/services/onesignal_service.dart';
 import 'features/splash/presentation/screens/splash_screen.dart';
 
 void main() async {
@@ -24,6 +25,10 @@ void main() async {
   );
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await LocationService.init();
+  
+  // Initialize OneSignal Service
+  OneSignalService().initialize();
+
   runApp(const MyApp());
 }
 
@@ -33,6 +38,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: OneSignalService().navigatorKey,
       title: 'Lets do it keralam',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(

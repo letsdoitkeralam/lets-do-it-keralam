@@ -30,4 +30,12 @@ class AppTalker {
       '\n\x1B[33m$line\n  [TALKER INFO] ℹ️ LABEL: $label\n  $message\n$line\x1B[0m\n',
     );
   }
+
+  /// Prints notification logs in green color.
+  static void notification(String label, String message) {
+    final line = '─' * 70;
+    debugPrint(
+      '\n\x1B[32m$line\n  [NOTIFICATION] 🔔 LABEL: $label\n  $message\n$line\x1B[0m\n',
+    );
+  }
 }

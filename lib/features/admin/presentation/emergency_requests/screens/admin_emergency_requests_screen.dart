@@ -10,6 +10,9 @@ import 'package:blood_group/features/emergency_request/data/models/emergency_req
 import 'package:blood_group/features/emergency_request/data/services/emergency_request_service.dart';
 import 'package:blood_group/features/admin/presentation/users/screens/admin_user_detail_screen.dart';
 import 'package:blood_group/features/admin/data/services/admin_service.dart';
+import 'package:blood_group/features/notifications/data/services/onesignal_service.dart';
+import 'package:blood_group/core/utils/app_talker.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../widgets/emergency_requests_shimmer.dart';
 
 class AdminEmergencyRequestsScreen extends StatefulWidget {
@@ -374,6 +377,170 @@ class _AdminEmergencyRequestsScreenState
             ),
           );
         }
+      }
+    }
+  }
+
+  Future<void> _handleSolveAndAskHelp(EmergencyRequestModel request) async {
+    final option = await showDialog<int>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.creamCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          "Solve & Ask Help",
+          style: AppTextStyles.cardTitleUnselected.copyWith(
+            color: AppColors.darkCrimson,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: Text(
+          "Send an emergency blood request notification to users before solving this request.",
+          style: AppTextStyles.cardBodyUnselected.copyWith(color: AppColors.textDark),
+        ),
+        actions: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.deepBloodRed,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: const Icon(Icons.group_work_rounded, size: 18),
+                  label: Text("${request.bloodGroup} Donors Only"),
+                  onPressed: () => Navigator.pop(ctx, 1),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.darkCrimson,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: const Icon(Icons.groups_rounded, size: 18),
+                  label: const Text("Send All Users"),
+                  onPressed: () => Navigator.pop(ctx, 2),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: () => Navigator.pop(ctx, 0),
+                  child: Text(
+                    "Cancel",
+                    style: AppTextStyles.cardBodyUnselected.copyWith(
+                      color: AppColors.textMedium,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    if (option == null || option == 0 || !mounted) return;
+
+    // Show loading overlay
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(
+        child: CircularProgressIndicator(color: AppColors.deepBloodRed),
+      ),
+    );
+
+    try {
+      final title = "Urgent ${request.bloodGroup} Blood Required!";
+      final body = "${request.units} Unit${request.units > 1 ? 's' : ''} needed at ${request.place}.";
+
+      // Save notification to Firestore broadcast_notifications collection
+      final docId = FirebaseFirestore.instance
+          .collection('broadcast_notifications')
+          .doc()
+          .id;
+      await FirebaseFirestore.instance
+          .collection('broadcast_notifications')
+          .doc(docId)
+          .set({
+            'id': docId,
+            'title': title.trim(),
+            'body': body.trim(),
+            'createdAt': DateTime.now().toIso8601String(),
+            'isRead': false,
+          });
+
+      if (option == 1) {
+        // Fetch matching donors
+        final querySnapshot = await FirebaseFirestore.instance
+            .collection('donors')
+            .where('bloodGroup', isEqualTo: request.bloodGroup)
+            .get();
+
+        final uids = querySnapshot.docs
+            .map((doc) => doc.id)
+            .where((id) => id.isNotEmpty)
+            .toList();
+
+        if (uids.isNotEmpty) {
+          await OneSignalService().sendTargetedNotificationToUsers(
+            targetUserIds: uids,
+            title: title,
+            body: body,
+          );
+        } else {
+          AppTalker.warning("OneSignalHelp", "No donors found for blood group: ${request.bloodGroup}");
+        }
+      } else if (option == 2) {
+        // Send to all
+        await OneSignalService().sendBroadcastNotification(
+          title: title,
+          body: body,
+        );
+      }
+
+      // Mark request as resolved
+      await _requestService.resolveRequest(request.id);
+
+      // Close loading indicator
+      if (mounted) Navigator.pop(context);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(option == 1 
+                ? "Notification sent to ${request.bloodGroup} donors & request resolved!" 
+                : "Broadcast notification sent to all users & request resolved!"),
+            backgroundColor: const Color(0xFF10B981),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      // Close loading indicator
+      if (mounted) Navigator.pop(context);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Error: $e"),
+            backgroundColor: AppColors.deepBloodRed,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
     }
   }
@@ -916,32 +1083,66 @@ class _AdminEmergencyRequestsScreenState
                             // Action buttons if not resolved
                             if (!request.resolved) ...[
                               const SizedBox(height: 16),
-                              SizedBox(
-                                width: double.infinity,
-                                height: 44,
-                                child: ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF10B981),
-                                    foregroundColor: Colors.white,
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: SizedBox(
+                                      height: 44,
+                                      child: ElevatedButton.icon(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: const Color(0xFF10B981),
+                                          foregroundColor: Colors.white,
+                                          elevation: 0,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(12),
+                                          ),
+                                        ),
+                                        icon: const Icon(
+                                          Icons.check_circle_outline_rounded,
+                                          size: 18,
+                                        ),
+                                        label: Text(
+                                          "SOLVE",
+                                          style: AppTextStyles.primaryButtonText.copyWith(
+                                            fontSize: 11,
+                                            letterSpacing: 0.8,
+                                          ),
+                                        ),
+                                        onPressed: () =>
+                                            _handleResolve(request.id),
+                                      ),
                                     ),
                                   ),
-                                  icon: const Icon(
-                                    Icons.check_circle_outline_rounded,
-                                    size: 18,
-                                  ),
-                                  label: Text(
-                                    "SOLVE",
-                                    style: AppTextStyles.primaryButtonText.copyWith(
-                                      fontSize: 12,
-                                      letterSpacing: 0.8,
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: SizedBox(
+                                      height: 44,
+                                      child: ElevatedButton.icon(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: AppColors.deepBloodRed,
+                                          foregroundColor: Colors.white,
+                                          elevation: 0,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(12),
+                                          ),
+                                        ),
+                                        icon: const Icon(
+                                          Icons.campaign_rounded,
+                                          size: 18,
+                                        ),
+                                        label: Text(
+                                          "SOLVE & ASK HELP",
+                                          style: AppTextStyles.primaryButtonText.copyWith(
+                                            fontSize: 11,
+                                            letterSpacing: 0.8,
+                                          ),
+                                        ),
+                                        onPressed: () =>
+                                            _handleSolveAndAskHelp(request),
+                                      ),
                                     ),
                                   ),
-                                  onPressed: () =>
-                                      _handleResolve(request.id),
-                                ),
+                                ],
                               ),
                             ],
                           ],
