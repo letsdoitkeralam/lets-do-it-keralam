@@ -6,6 +6,7 @@ enum SplashNavigationTarget {
   mainDashboardWithDonor,
   mainDashboardWithoutDonor,
   login,
+  emailVerification,
 }
 
 class SplashState {

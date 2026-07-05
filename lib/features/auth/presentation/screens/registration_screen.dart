@@ -8,7 +8,7 @@ import '../../../../core/constants/text_styles.dart';
 import '../widgets/auth_text_field.dart';
 import '../widgets/auth_primary_button.dart';
 import '../widgets/registration_success_sheet.dart';
-import '../../../dashboard/presentation/screens/main_dashboard_screen.dart';
+import 'email_verification_screen.dart';
 import '../bloc/registration_bloc.dart';
 import '../bloc/registration_event.dart';
 import '../bloc/registration_state.dart';
@@ -64,7 +64,7 @@ class _RegistrationScreenState extends State<RegistrationScreen>
           SubmitRegistration(
             name: _nameController.text.trim(),
             email: _emailController.text.trim(),
-            phone: _phoneController.text.trim(),
+            phone: '+91${_phoneController.text.trim()}',
             password: _passwordController.text,
           ),
         );
@@ -81,7 +81,7 @@ class _RegistrationScreenState extends State<RegistrationScreen>
         onGetStarted: () {
           Navigator.pop(context); // dismiss sheet
           Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const MainDashboardScreen()),
+            MaterialPageRoute(builder: (_) => const EmailVerificationScreen()),
             (route) => false,
           );
         },
@@ -204,16 +204,21 @@ class _RegistrationScreenState extends State<RegistrationScreen>
 
                         AuthTextField(
                           label: 'Contact Number',
-                          hint: 'Mobile/Phone number',
+                          hint: 'Enter 10-digit number',
                           prefixIcon: Icons.phone_outlined,
                           controller: _phoneController,
                           keyboardType: TextInputType.phone,
+                          prefixText: '+91 ',
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(10),
+                          ],
                           validator: (v) {
                             if (v == null || v.trim().isEmpty) {
                               return 'Please enter your contact number';
                             }
-                            if (v.trim().length < 8) {
-                              return 'Enter a valid phone number (min 8 digits)';
+                            if (v.trim().length != 10) {
+                              return 'Enter a valid 10-digit phone number';
                             }
                             return null;
                           },

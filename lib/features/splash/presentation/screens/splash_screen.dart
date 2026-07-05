@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/colors.dart';
 import '../../../../core/constants/text_styles.dart';
+import 'package:blood_group/features/auth/presentation/screens/email_verification_screen.dart';
 import '../../../../core/widgets/custom_page_route.dart';
 import '../../../dashboard/presentation/screens/main_dashboard_screen.dart';
 import '../bloc/splash_bloc.dart';
@@ -108,6 +109,10 @@ class _SplashScreenState extends State<SplashScreen>
           } else if (state.target == SplashNavigationTarget.login) {
             Navigator.of(context).pushReplacement(
               FadeScalePageRoute(child: const LoginScreen()),
+            );
+          } else if (state.target == SplashNavigationTarget.emailVerification) {
+            Navigator.of(context).pushReplacement(
+              FadeScalePageRoute(child: const EmailVerificationScreen()),
             );
           }
         },

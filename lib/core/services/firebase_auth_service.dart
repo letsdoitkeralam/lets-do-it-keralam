@@ -39,7 +39,11 @@ class FirebaseAuthService {
         email: email,
         password: password,
       );
-      return credential.user;
+      final user = credential.user;
+      if (user != null && !user.emailVerified) {
+        await user.sendEmailVerification();
+      }
+      return user;
     } on FirebaseAuthException catch (e, stackTrace) {
       // Print real Firebase error in yellow
       debugPrint('\x1B[33m[AUTH ERROR - signUp]\x1B[0m');

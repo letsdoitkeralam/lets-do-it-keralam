@@ -41,7 +41,16 @@ class SplashBloc extends Bloc<SplashEvent, SplashState> {
       // 3. Navigate to appropriate screen
       final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
-        final emailToCheck = user.email;
+        try {
+          await user.reload();
+        } catch (_) {}
+        final currentUser = FirebaseAuth.instance.currentUser;
+        if (currentUser != null && !currentUser.emailVerified) {
+          emit(state.copyWith(target: SplashNavigationTarget.emailVerification));
+          return;
+        }
+
+        final emailToCheck = currentUser?.email;
         if (emailToCheck != null) {
           final bool isAdminUser =
               await AdminService.instance.isAdmin(emailToCheck);
@@ -52,7 +61,7 @@ class SplashBloc extends Bloc<SplashEvent, SplashState> {
         }
 
         try {
-          final donor = await DonorService().getDonorProfile(user.uid);
+          final donor = await DonorService().getDonorProfile(currentUser!.uid);
           emit(state.copyWith(
             target: SplashNavigationTarget.mainDashboardWithDonor,
             donor: () => donor,
